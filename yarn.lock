@@ -2970,6 +2970,11 @@ elliptic@6.6.1:
     minimalistic-assert "^1.0.1"
     minimalistic-crypto-utils "^1.0.1"
 
+emoji-regex@^11.0.0:
+  version "11.0.0"
+  resolved "https://registry.yarnpkg.com/emoji-regex/-/emoji-regex-11.0.0.tgz#83b2751a062eb9d2bebf7f3da7c9d12fdb10ad94"
+  integrity sha512-2qQtc7syPcJmvF7BfKxBvwgvhzDth6u3q23+Jr4JOQUcmMGgmj7B4/ePZ2DmOhrrb77S8kMNHq2kilVASysfqA==
+
 emoji-regex@^8.0.0:
   version "8.0.0"
   resolved "https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz"

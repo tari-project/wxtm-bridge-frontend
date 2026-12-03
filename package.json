@@ -21,7 +21,7 @@
     "@tari-project/ootle-ts-bindings": "1.64.0",
     "@tari-project/wxtm-bridge-backend-api": "^0.1.73",
     "bech32": "^2.0.0",
-    "emoji-regex": "^9.2.2",
+    "emoji-regex": "^11.0.0",
     "ethers": "^5.8.0",
     "i18next": "^26.7.2",
     "i18next-http-backend": "^4.1.2",
