@@ -60,6 +60,17 @@ describe('isOotleAddress', () => {
   it('accepts a valid address carrying a destination tag, like the processor', () => {
     const tagged = new Uint8Array([...KEYS, ...new TextEncoder().encode('tag')])
     expect(isOotleAddress(encode('otl_esm_', tagged), 'esmeralda')).toBe(true)
+    const maxTag = new Uint8Array([...KEYS, ...new Uint8Array(64).fill(0x61)])
+    expect(isOotleAddress(encode('otl_', maxTag), 'mainnet')).toBe(true)
+    expect(isOotleAddress(encode('otl_esm_', maxTag), 'esmeralda')).toBe(true)
+  })
+
+  it('rejects destination tags longer than 64 bytes on mainnet and esmeralda', () => {
+    const tag65 = new Uint8Array([...KEYS, ...new Uint8Array(65).fill(0x61)])
+    const tag66 = new Uint8Array([...KEYS, ...new Uint8Array(66).fill(0x61)])
+    expect(isOotleAddress(encode('otl_', tag65), 'mainnet')).toBe(false)
+    expect(isOotleAddress(encode('otl_', tag66), 'mainnet')).toBe(false)
+    expect(isOotleAddress(encode('otl_esm_', tag65), 'esmeralda')).toBe(false)
   })
 })
 

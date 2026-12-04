@@ -29,7 +29,7 @@ import useTariSigner from '@/store/signer'
 import useAppStore from '@/store/app'
 import { saveOotleWrapCapability } from '@/utils/ootle-wrap-capabilities'
 import { AssetConfig } from '@/utils/bridge-route'
-import { parseWxtmTokenAmount } from '@/utils/parse-wxtm-token-amount'
+import { normalizeWxtmTokenAmount, parseWxtmTokenAmount } from '@/utils/parse-wxtm-token-amount'
 import { errorSummary } from '@/utils/error-summary'
 import { isSameTransaction } from '@/utils/ootle-wrap-reference'
 import { useBridgeTransaction } from './use-bridge-transaction'
@@ -57,12 +57,29 @@ function isStillOngoing(tx: BridgeTxDetails): boolean {
   return !ongoing || isSameTransaction(ongoing, tx.paymentId)
 }
 
+function parseOptionalTokenAmount(amount: string | undefined): string {
+  if (!amount || amount.trim() === '') return ''
+  try {
+    return parseWxtmTokenAmount(amount)
+  } catch {
+    return ''
+  }
+}
+
+function parseTokenAmountOrZero(amount: string | undefined): string {
+  try {
+    return amount ? parseWxtmTokenAmount(amount) : '0'
+  } catch {
+    return '0'
+  }
+}
+
 // Shows the failure modal with the paymentId.
 function showWrapFailed(tx: BridgeTxDetails) {
   setLastOngoingBridgeTx({
     destinationAddress: tx.destinationAddress,
-    tokenAmount: parseWxtmTokenAmount(tx.amount),
-    amountAfterFee: parseWxtmTokenAmount(tx.amountToReceive),
+    tokenAmount: parseTokenAmountOrZero(tx.amount),
+    amountAfterFee: parseOptionalTokenAmount(tx.amountToReceive),
     status: UserTransactionDTO.status.TIMEOUT,
     createdAt: new Date().toISOString(),
     paymentId: tx.paymentId,
@@ -196,6 +213,7 @@ export const useBridgeOotleToEvm = () => {
     // Confirmed: new bridges may start while the follow-ups (e.g. a wallet prompt) run.
     releaseOotleWrapInFlight(tx.paymentId)
     clearOotleWrapToResume()
+    setBridgeError('')
 
     // The wrap is confirmed; failures below are only logged.
     try {
@@ -292,7 +310,17 @@ export const useBridgeOotleToEvm = () => {
       return
     }
 
-    const tokenAmount = parseWxtmTokenAmount(amount)
+    let normalizedAmount: string
+    let tokenAmount: string
+    try {
+      normalizedAmount = normalizeWxtmTokenAmount(amount)
+      tokenAmount = parseWxtmTokenAmount(normalizedAmount)
+      if (BigInt(tokenAmount) <= BigInt(0)) throw new Error('non-positive amount')
+    } catch (error) {
+      console.error(`[ TAPPLET-BRIDGE ] Invalid Ootle wrap amount ${amount}: `, errorSummary(error))
+      setBridgeError(t('invalid_amount'))
+      return
+    }
 
     let created
     try {
@@ -319,7 +347,7 @@ export const useBridgeOotleToEvm = () => {
     const { paymentId, clientToken } = created
 
     const tx: BridgeTxDetails = {
-      amount,
+      amount: normalizedAmount,
       amountToReceive: amountAfterFee,
       destinationAddress: evmAddress,
       paymentId,
@@ -332,37 +360,39 @@ export const useBridgeOotleToEvm = () => {
     // Fails only if a resumed wrap took it meanwhile; nothing has been sent, so this one just stops.
     if (!lockOotleWrapInFlight(paymentId)) {
       setBridgeError(t('ootle_wrap_unfinished'))
-      showWrapFailed(tx)
+      if (isStillOngoing(tx)) showWrapFailed(tx)
       return
     }
     try {
-      // set ongoing to immediately display wrap modal
-      setLastOngoingBridgeTx({
-        destinationAddress: evmAddress,
-        tokenAmount,
-        amountAfterFee: parseWxtmTokenAmount(amountAfterFee),
-        status: UserTransactionDTO.status.PENDING,
-        createdAt: new Date().toISOString(),
-        paymentId,
-        showModal: true,
-        type: 'wrap',
-        ootleChainId: asset.chainId,
-      })
-
       // Stored in TU before the deposit, so the clientToken survives whatever happens to the send.
-      // Never replaces another wrap's clientToken.
+      // Never replaces another wrap's clientToken or an active ongoing record.
       try {
         if (!(await claimStoredWrap(signer, tx))) {
           setBridgeError(t('ootle_wrap_unfinished'))
-          showWrapFailed(tx)
+          if (isStillOngoing(tx)) showWrapFailed(tx)
           return
         }
         keepOotleWrapCapability(tx)
       } catch (error) {
         console.error('[ TAPPLET-BRIDGE ] Could not store the Ootle wrap: ', errorSummary(error))
-        showWrapFailed(tx)
+        setBridgeError(t('ootle_wrap_error'))
+        if (isStillOngoing(tx)) showWrapFailed(tx)
         return
       }
+
+      const pendingRecord = {
+        destinationAddress: evmAddress,
+        tokenAmount,
+        amountAfterFee: parseOptionalTokenAmount(amountAfterFee),
+        status: UserTransactionDTO.status.PENDING,
+        createdAt: new Date().toISOString(),
+        paymentId,
+        showModal: true,
+        type: 'wrap' as const,
+        ootleChainId: asset.chainId,
+      }
+      // set ongoing to immediately display wrap modal
+      setLastOngoingBridgeTx(pendingRecord)
 
       try {
         const { transactionId } = await sendOotleStealth({
@@ -384,13 +414,37 @@ export const useBridgeOotleToEvm = () => {
         return
       }
 
+      // Persist the deposit transactionId and refresh history best-effort; neither may skip confirming
+      // an already-sent deposit with tokens-sent.
+      let txIdStored = false
       try {
         await writeStoredWrap(signer, tx)
+        txIdStored = true
+      } catch (error) {
+        console.error('[ TAPPLET-BRIDGE ] Could not store the Ootle deposit tx id: ', errorSummary(error))
+      }
+
+      try {
         await getUserBackendBridgeTxs()
+        if (!useTariAccountStore.getState().ongoingBridgeTx) {
+          setLastOngoingBridgeTx(pendingRecord)
+        }
+      } catch (error) {
+        console.error('[ TAPPLET-BRIDGE ] Could not refresh bridge history after Ootle deposit: ', errorSummary(error))
+      }
+
+      try {
         await finishOotleWrap(tx, asset)
       } catch (error) {
         // The deposit was sent; keep the stored tx so a later retry can confirm it.
         console.error('[ TAPPLET-BRIDGE ] Could not confirm the Ootle deposit: ', errorSummary(error))
+        if (!txIdStored) {
+          try {
+            await writeStoredWrap(signer, tx)
+          } catch (storeError) {
+            console.error('[ TAPPLET-BRIDGE ] Retry storing Ootle deposit tx id failed: ', errorSummary(storeError))
+          }
+        }
         showWrapUnconfirmed(tx)
       }
     } finally {

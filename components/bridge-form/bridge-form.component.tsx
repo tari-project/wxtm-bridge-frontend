@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { erc20Abi } from 'viem'
 import { useConnection, useReadContract } from 'wagmi'
@@ -10,24 +10,105 @@ import { MainButton } from '@/components/main-button'
 import { BridgeInput } from '@/components/bridge-input'
 import { useBridgeInfo } from '@/hooks/use-bridge-info'
 import { useBridgeRoute } from '@/hooks/use-bridge-route'
-import { getSupportedChainIds, hasRouteFrom, hasRouteTo, pickNetwork } from '@/utils/bridge-route'
+import { AssetConfig, getSupportedChainIds, hasRouteFrom, hasRouteTo, pickNetwork } from '@/utils/bridge-route'
 import { formatTokenAmount, formatTokenCompact } from '@/utils/parse-wxtm-token-amount'
 import { config } from '@/config'
 import { useTranslation } from 'react-i18next'
 import { MainComponentProps } from '../main'
-import { setIsModalOpen, setModalStep } from '@/store/modal'
+import { setIsModalOpen, setModalStep, useModalStore } from '@/store/modal'
 import { useFormContext } from 'react-hook-form'
 import { setBridgeError, setNetworks, setUnconfirmedError, useBridgeStore } from '@/store/bridge'
 import { selectUnconfirmedBurn, useTariAccountStore } from '@/store/account'
 import useTariSigner from '@/store/signer'
 import useAppStore from '@/store/app'
 import { useBridgeOotleToEvm } from '@/hooks/use-bridge-ootle-to-evm'
+import type { BridgeTxDetails } from '@/clients/tari-l1-signer'
 import { errorSummary } from '@/utils/error-summary'
+
+export function getMaxBridgeAmount(
+  balanceMicro: bigint,
+  maxAmountTokens: number,
+  isWrapping: boolean,
+  remainingDailyLimit?: bigint,
+): bigint {
+  let cap = BigInt(maxAmountTokens) * BigInt(config.MICRO_XTM_PER_XTM)
+  if (!isWrapping && remainingDailyLimit !== undefined && remainingDailyLimit < cap) {
+    cap = remainingDailyLimit
+  }
+  const max = balanceMicro < cap ? balanceMicro : cap
+  return max > BigInt(0) ? max : BigInt(0)
+}
+
+export function isContinueDisabled({
+  isValid,
+  isDisabled,
+  ootleWrapInFlight,
+  burnUnconfirmed,
+  checkingStoredWrap,
+  isWrapping,
+  depositAddress,
+  hasStoredOotleWrap,
+}: {
+  isValid: boolean
+  isDisabled: boolean
+  ootleWrapInFlight: boolean
+  burnUnconfirmed: boolean
+  checkingStoredWrap: boolean
+  isWrapping: boolean
+  depositAddress: string
+  hasStoredOotleWrap: boolean
+}): boolean {
+  if (ootleWrapInFlight || burnUnconfirmed || checkingStoredWrap) return true
+  if (hasStoredOotleWrap) return false
+  return !isValid || isDisabled || (isWrapping && !depositAddress)
+}
+
+export function retryStoredOotleWrap(
+  unfinished: BridgeTxDetails,
+  assets: AssetConfig[],
+  finishOotleWrap: (tx: BridgeTxDetails, asset?: AssetConfig, attempts?: number) => Promise<void>,
+  t: (key: string) => string,
+): Promise<void> {
+  setModalStep(1)
+  setIsModalOpen(true)
+  // Without a transaction id there is nothing to wait on; the user can dismiss it from the modal.
+  if (!unfinished.ootleTransactionId) {
+    setUnconfirmedError(t('ootle_wrap_maybe_sent'), unfinished.paymentId)
+    return Promise.resolve()
+  }
+  const unfinishedText = t('ootle_wrap_unfinished')
+  setBridgeError(unfinishedText)
+  const unfinishedAsset = assets.find((a) => a.kind === 'ootle' && a.chainId === unfinished.chainId)
+  // One wait per click; Continue stays disabled while it runs. When it settles, replace the
+  // "retrying" text unless finishOotleWrap already recorded a confirmed or failed outcome.
+  return finishOotleWrap(unfinished, unfinishedAsset, 1)
+    .then(() => {
+      const { bridgeError } = useBridgeStore.getState()
+      if (bridgeError === unfinishedText) {
+        setUnconfirmedError(t('ootle_wrap_unconfirmed'), unfinished.paymentId)
+        return
+      }
+      if (bridgeError === '') {
+        if (useTariAccountStore.getState().ongoingBridgeTx?.showModal) {
+          setModalStep(2)
+        } else {
+          setIsModalOpen(false)
+        }
+      }
+    })
+    .catch((error) => {
+      console.error('[ TAPPLET-BRIDGE ] Retrying the Ootle wrap failed: ', errorSummary(error))
+      if (useBridgeStore.getState().bridgeError === unfinishedText) {
+        setUnconfirmedError(t('ootle_wrap_unconfirmed'), unfinished.paymentId)
+      }
+    })
+}
 
 export const BridgeForm = ({ remainingDailyLimit }: MainComponentProps) => {
   const { t } = useTranslation('main', { useSuspense: false })
   const signer = useTariSigner((s) => s.signer)
   const ootleAccount = useTariAccountStore((s) => s.ootleAccount)
+  const isModalOpen = useModalStore((s) => s.isModalOpen)
   const { finishOotleWrap } = useBridgeOotleToEvm()
   const { assets, networks, from: fromNetwork, to: toNetwork, route } = useBridgeRoute()
   const { asset, isWrapping } = route
@@ -45,7 +126,25 @@ export const BridgeForm = ({ remainingDailyLimit }: MainComponentProps) => {
   } = useFormContext()
 
   const [checkingStoredWrap, setCheckingStoredWrap] = useState(false)
+  const [hasStoredOotleWrap, setHasStoredOotleWrap] = useState(false)
   const [openDropdown, setOpenDropdown] = useState<'from' | 'to' | null>(null)
+  const canRecoverStoredOotleWrap = Boolean(ootleAccount && signer) && hasStoredOotleWrap
+
+  useEffect(() => {
+    if (!ootleAccount || !signer || ootleWrapInFlight || isModalOpen) return
+    let cancelled = false
+    signer
+      .getOngoingBridgeTx()
+      .then((stored) => {
+        if (!cancelled) setHasStoredOotleWrap(stored?.network === 'Ootle' && !!stored.clientToken)
+      })
+      .catch(() => {
+        if (!cancelled) setHasStoredOotleWrap(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isModalOpen, ootleAccount, ootleWrapInFlight, signer])
 
   const { isConnected, chain, address } = useConnection()
   const { fromToken } = useBridgeInfo(route)
@@ -92,38 +191,13 @@ export const BridgeForm = ({ remainingDailyLimit }: MainComponentProps) => {
       } finally {
         setCheckingStoredWrap(false)
       }
+      setHasStoredOotleWrap(unfinished?.network === 'Ootle' && !!unfinished.clientToken)
     }
     if (unfinished?.network === 'Ootle' && unfinished.clientToken) {
-      setModalStep(1)
-      setIsModalOpen(true)
-      // Without a transaction id there is nothing to wait on; the user can dismiss it from the modal.
-      if (!unfinished.ootleTransactionId) {
-        setUnconfirmedError(t('ootle_wrap_maybe_sent'), unfinished.paymentId)
-        return
-      }
-      const unfinishedText = t('ootle_wrap_unfinished')
-      setBridgeError(unfinishedText)
-      // One wait per click; Continue stays disabled while it runs. When it settles, replace the
-      // "retrying" text unless the retry already showed its own outcome.
-      finishOotleWrap(unfinished, undefined, 1)
-        .then(async () => {
-          if (useBridgeStore.getState().bridgeError !== unfinishedText) return
-          const stored = await signer?.getOngoingBridgeTx()
-          if (stored?.network === 'Ootle' && stored.clientToken) {
-            setUnconfirmedError(t('ootle_wrap_unconfirmed'), unfinished.paymentId)
-          } else {
-            setBridgeError('')
-            setIsModalOpen(false)
-          }
-        })
-        .catch((error) => {
-          console.error('[ TAPPLET-BRIDGE ] Retrying the Ootle wrap failed: ', errorSummary(error))
-          if (useBridgeStore.getState().bridgeError === unfinishedText) {
-            setUnconfirmedError(t('ootle_wrap_unconfirmed'), unfinished.paymentId)
-          }
-        })
+      void retryStoredOotleWrap(unfinished, assets, finishOotleWrap, t)
       return
     }
+    if (!isValid || isDisabled || (isWrapping && !depositAddress)) return
     setModalStep(1)
     setIsModalOpen(true)
   }
@@ -147,8 +221,7 @@ export const BridgeForm = ({ remainingDailyLimit }: MainComponentProps) => {
     : (balanceRes ?? BigInt(0)) / BigInt(10) ** BigInt(asset.evmDecimals - asset.tariDecimals)
 
   const handleMaxAmount = () => {
-    const cap = BigInt(asset.maxAmount) * BigInt(config.MICRO_XTM_PER_XTM)
-    const max = balanceMicro < cap ? balanceMicro : cap
+    const max = getMaxBridgeAmount(balanceMicro, asset.maxAmount, isWrapping, remainingDailyLimit)
     if (max > BigInt(0)) {
       setValue('amount', formatTokenAmount(max, 6), {
         shouldValidate: true,
@@ -261,14 +334,16 @@ export const BridgeForm = ({ remainingDailyLimit }: MainComponentProps) => {
                 ) : (
                   <MainButton
                     onClick={handleContinueClick}
-                    disabled={
-                      !isValid ||
-                      isDisabled ||
-                      ootleWrapInFlight ||
-                      burnUnconfirmed ||
-                      checkingStoredWrap ||
-                      (isWrapping && !depositAddress)
-                    }
+                    disabled={isContinueDisabled({
+                      isValid,
+                      isDisabled,
+                      ootleWrapInFlight,
+                      burnUnconfirmed,
+                      checkingStoredWrap,
+                      isWrapping,
+                      depositAddress,
+                      hasStoredOotleWrap: canRecoverStoredOotleWrap,
+                    })}
                   >
                     <div className="flex">
                       {t('continue')}

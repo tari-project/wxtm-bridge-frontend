@@ -23,8 +23,9 @@ vi.mock('i18next', () => ({ default: { getFixedT: () => (key: string) => key } }
 vi.mock('./use-wallet', () => ({
   useWalletUtils: () => ({ addTokenToWalletAction: vi.fn(), isWalletOnChain: () => false }),
 }))
+const mockGetUserBackendBridgeTxs = vi.fn(async () => null)
 vi.mock('./use-bridge-transaction', () => ({
-  useBridgeTransaction: () => ({ getUserBackendBridgeTxs: vi.fn(async () => {}) }),
+  useBridgeTransaction: () => ({ getUserBackendBridgeTxs: mockGetUserBackendBridgeTxs }),
 }))
 vi.mock('@/clients/tari-ootle-signer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/clients/tari-ootle-signer')>()),
@@ -259,5 +260,128 @@ describe('Ootle wrap deposit address (SEC-27)', () => {
     expect(useBridgeStore.getState().bridgeError).toBe('deposit_address_unverified')
     expect(create).not.toHaveBeenCalled()
     expect(send).not.toHaveBeenCalled()
+  })
+})
+
+describe('Ootle wrap confirmation resilience and slot isolation', () => {
+  it('still confirms the L2 deposit when persisting the txId or pre-confirm history fetch fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    create.mockResolvedValueOnce({ paymentId: PAYMENT_ID, clientToken: 'tokenA' } as never)
+    send.mockResolvedValueOnce({ transactionId: 'txA' })
+    wait.mockResolvedValueOnce({ status: 'Accepted' } as never)
+
+    // First setOngoingBridgeTx (claimStoredWrap) succeeds; second (writeStoredWrap with txId) fails;
+    // third (clearing clientToken after confirmation) succeeds.
+    let writes = 0
+    tu.signer.setOngoingBridgeTx.mockImplementation(async (tx: BridgeTxDetails) => {
+      writes++
+      if (writes === 2) throw new Error('Universe postMessage timed out')
+      tu.slot.value = { ...tx }
+      return true
+    })
+    mockGetUserBackendBridgeTxs.mockRejectedValueOnce(new Error('502 Bad Gateway'))
+
+    await useBridgeOotleToEvm().bridgeOotleToEvm(ARGS)
+
+    expect(OotleWrapTokenService.updateOotleToTokensSent).toHaveBeenCalledWith(PAYMENT_ID, {
+      clientToken: 'tokenA',
+      ootleTransactionId: 'txA',
+    })
+    expect(useBridgeStore.getState().bridgeError).toBe('')
+    expect(tu.slot.value?.clientToken).toBeUndefined()
+  })
+
+  it('preserves ongoingBridgeTx if pre-confirm history refresh clears an empty listing before wait ends', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    create.mockResolvedValueOnce({ paymentId: PAYMENT_ID, clientToken: 'tokenA' } as never)
+    send.mockResolvedValueOnce({ transactionId: 'txA' })
+    wait.mockResolvedValue({ status: 'Pending' } as never)
+    mockGetUserBackendBridgeTxs.mockImplementationOnce(async () => {
+      useTariAccountStore.setState({ ongoingBridgeTx: undefined })
+      return null
+    })
+
+    await useBridgeOotleToEvm().bridgeOotleToEvm(ARGS)
+
+    expect(useTariAccountStore.getState().ongoingBridgeTx?.paymentId).toBe(PAYMENT_ID)
+    expect(useBridgeStore.getState().unconfirmedPaymentId).toBe(PAYMENT_ID)
+  })
+
+  it('handles empty amountAfterFee without throwing and rejects non-positive or malformed amounts cleanly', async () => {
+    create.mockResolvedValueOnce({ paymentId: PAYMENT_ID, clientToken: 'tokenA' } as never)
+    send.mockResolvedValueOnce({ transactionId: 'txA' })
+    wait.mockResolvedValueOnce({ status: 'Rejected' } as never)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    await expect(useBridgeOotleToEvm().bridgeOotleToEvm({ ...ARGS, amountAfterFee: '' })).resolves.toBeUndefined()
+    expect(useTariAccountStore.getState().ongoingBridgeTx).toMatchObject({
+      paymentId: PAYMENT_ID,
+      amountAfterFee: '',
+    })
+
+    create.mockClear()
+    await expect(useBridgeOotleToEvm().bridgeOotleToEvm({ ...ARGS, amount: '0' })).resolves.toBeUndefined()
+    expect(useBridgeStore.getState().bridgeError).toBe('invalid_amount')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('does not overwrite an active ongoingBridgeTx on pre-deposit lock or storage failure, and sets ootle_wrap_error on storage throw', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const activeWrap = {
+      destinationAddress: ARGS.evmAddress,
+      tokenAmount: '1000000',
+      amountAfterFee: '990000',
+      status: 'PENDING',
+      createdAt: new Date().toISOString(),
+      paymentId: 'pActive',
+      showModal: true,
+      type: 'wrap' as const,
+      ootleChainId: baseSepolia.id,
+    }
+    useTariAccountStore.setState({ ongoingBridgeTx: activeWrap as never })
+
+    // Another wrap appears in TU right before claimStoredWrap
+    tu.signer.getOngoingBridgeTx
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({ paymentId: 'pActive', clientToken: 'tokActive', network: 'Ootle' } as BridgeTxDetails)
+    create.mockResolvedValueOnce({ paymentId: 'pNew', clientToken: 'tokNew' } as never)
+
+    await useBridgeOotleToEvm().bridgeOotleToEvm(ARGS)
+
+    expect(useTariAccountStore.getState().ongoingBridgeTx?.paymentId).toBe('pActive')
+    expect(useBridgeStore.getState().bridgeError).toBe('ootle_wrap_unfinished')
+
+    // Storage throw when no active ongoingBridgeTx sets ootle_wrap_error
+    useTariAccountStore.setState({ ongoingBridgeTx: undefined })
+    useBridgeStore.setState({ bridgeError: '' })
+    tu.signer.getOngoingBridgeTx.mockResolvedValue(undefined)
+    tu.signer.setOngoingBridgeTx.mockRejectedValueOnce(new Error('storage write failed'))
+    create.mockResolvedValueOnce({ paymentId: 'pFail', clientToken: 'tokFail' } as never)
+
+    await useBridgeOotleToEvm().bridgeOotleToEvm(ARGS)
+    expect(useBridgeStore.getState().bridgeError).toBe('ootle_wrap_error')
+  })
+
+  it('clears stale unconfirmed/unfinished bridgeError once finishOotleWrap confirms the deposit', async () => {
+    useBridgeStore.setState({ bridgeError: 'ootle_wrap_unfinished', unconfirmedPaymentId: PAYMENT_ID })
+    wait.mockResolvedValueOnce({ status: 'Accepted' } as never)
+
+    await useBridgeOotleToEvm().finishOotleWrap(
+      {
+        amount: '1',
+        amountToReceive: '0.99',
+        destinationAddress: ARGS.evmAddress,
+        paymentId: PAYMENT_ID,
+        network: 'Ootle',
+        chainId: baseSepolia.id,
+        clientToken: 'tokenA',
+        ootleTransactionId: 'txA',
+      },
+      ASSET,
+      1,
+    )
+
+    expect(useBridgeStore.getState().bridgeError).toBe('')
+    expect(useBridgeStore.getState().unconfirmedPaymentId).toBe('')
   })
 })
