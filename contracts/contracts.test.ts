@@ -29,7 +29,7 @@ describe('vendored contracts', () => {
       wXTM: '0xfD36fA88bb3feA8D1264fc89d70723b6a2B56958',
       wXTMBridge: '0x810be828EFA687667B289C488A57a7B48Fb4523E',
     })
-    expect(getDeployments(sepolia.id).wXTMBridge).toBe('0x4F31d7FC63FdBcfC119F9A0C0549150B00C356e8')
+    expect(getDeployments(sepolia.id).wXTMBridge).toBe('0x54677B9F0EbFFB1531B52D83fE50a1F6Cb50dC83')
   })
 
   it('keeps the Base Sepolia wTARI deployment, without wXTM', () => {

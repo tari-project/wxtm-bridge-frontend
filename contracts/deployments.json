@@ -1,5 +1,5 @@
 {
-  "source": "tari-project/wxtm-bridge-contracts@87daeb86b6269c4a89801ca3fe1e31ceb39d45b2",
+  "source": "tari-project/wxtm-bridge-contracts@8f84245bdc5fc0cc93fbd1a0b4cba92e482d2710",
   "chains": {
     "1": {
       "wXTM": "0xfD36fA88bb3feA8D1264fc89d70723b6a2B56958",
@@ -13,9 +13,9 @@
       "wTARIBridgeStartBlock": 59577684
     },
     "11155111": {
-      "wXTM": "0xcBe79AB990E0Ab45Cb9148db7d434477E49b7374",
-      "wXTMBridge": "0x4F31d7FC63FdBcfC119F9A0C0549150B00C356e8",
-      "wXTMController": "0x31999d652476b9e2ef4DEbA560CD39b9Af1AccA5"
+      "wXTM": "0x680E2DAe47cD59980aEeD18b2e8F4A195A6b3704",
+      "wXTMBridge": "0x54677B9F0EbFFB1531B52D83fE50a1F6Cb50dC83",
+      "wXTMController": "0x311967e953927A5db78832819Ec8eb8f09999128"
     }
   }
 }

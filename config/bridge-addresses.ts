@@ -21,12 +21,12 @@ export const OOTLE_COLD_ACCOUNT_ADDRESSES: Record<string, string> = {
 }
 
 // EIP-712 domain name/version of each token per chain id. Read on-chain via eip712Domain() on 2026-12-02
-// (the live tokens were upgraded since deploy, so the deploy scripts' values are stale). A chain without an
-// entry refuses to sign unwraps.
+// (the live tokens were upgraded since deploy, so the deploy scripts' values are stale); Sepolia wXTM on
+// 2026-12-04, after the SEC-65 redeploy. A chain without an entry refuses to sign unwraps.
 export const EIP712_DOMAINS: Record<'wxtm' | 'ootle', Record<number, { name: string; version: string }>> = {
   wxtm: {
     [mainnet.id]: { name: 'wXTM', version: '2' },
-    [sepolia.id]: { name: 'wXTM', version: '7' },
+    [sepolia.id]: { name: 'wXTM', version: '1' },
   },
   ootle: {
     [baseSepolia.id]: { name: 'wTARI', version: '1' },
