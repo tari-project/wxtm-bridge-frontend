@@ -547,7 +547,7 @@ describe('useBridgeToTari pre-submission reverts (SEC-53)', () => {
 
   it.each([
     ['wTARI', ASSET, DEST, { name: 'wTARI', version: '1' }],
-    ['wXTM', WXTM, 'tari-address', { name: 'wXTM', version: '7' }],
+    ['wXTM', WXTM, 'tari-address', { name: 'wXTM', version: '1' }],
   ] as const)('shows the cancel message when the %s signature is rejected', async (_, asset, dest, domain) => {
     mocks.domain = domain
     mocks.signTypedData.mockRejectedValue(rejection())
@@ -561,7 +561,7 @@ describe('useBridgeToTari pre-submission reverts (SEC-53)', () => {
 
   it.each([
     ['wTARI', ASSET, DEST, { name: 'wTARI', version: '1' }],
-    ['wXTM', WXTM, 'tari-address', { name: 'wXTM', version: '7' }],
+    ['wXTM', WXTM, 'tari-address', { name: 'wXTM', version: '1' }],
   ] as const)('shows the cancel message when the %s write is rejected', async (_, asset, dest, domain) => {
     mocks.domain = domain
     mocks.writeContract.mockRejectedValue(rejection())
@@ -574,7 +574,7 @@ describe('useBridgeToTari pre-submission reverts (SEC-53)', () => {
   })
 
   it('test_wxtm_revert_does_not_show_wtari_message_or_use_wtari_errors', async () => {
-    mocks.domain = { name: 'wXTM', version: '7' }
+    mocks.domain = { name: 'wXTM', version: '1' }
     const asset = { ...ASSET, kind: 'wxtm', chainId: sepolia.id, evmToken: 'wXTM' } as AssetConfig
     const abi = [{ type: 'error', name: 'InvalidTargetTariAddress', inputs: [] }] as const
     mocks.writeContract.mockRejectedValue(
