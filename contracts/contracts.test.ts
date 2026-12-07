@@ -37,10 +37,10 @@ describe('vendored contracts', () => {
       wXTM: undefined,
       wXTMBridge: undefined,
       wXTMController: undefined,
-      wTARI: '0x6602DF44Fbe038E0aaB2Ad7994Fc4e3e160E544E',
-      wTARIBridge: '0x8b21F505d9c0CeAb12A3a72Df4f808BaE9ef4F1a',
-      wTARIController: '0xDc9A42Fb12Ff0De7ac26E688AB47011Fea8cD452',
-      wTARIBridgeStartBlock: 59577684,
+      wTARI: '0x9C41A5df1fE882B0c6Cbdd9Bb311E17b7dec503F',
+      wTARIBridge: '0xc7FfD4109D95f930f2277f3a1814cb65Db3F5FE7',
+      wTARIController: '0xe191fdF3CBCb8a9cd20cC1D876cF0b8ac452F52D',
+      wTARIBridgeStartBlock: 68130631,
     })
   })
 

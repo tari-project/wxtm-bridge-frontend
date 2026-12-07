@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
   writeContract: vi.fn(),
   refreshOotleRegistry: vi.fn(),
   signTypedData: vi.fn(),
-  domain: { name: 'wTARI', version: '1' },
+  domain: { name: 'WrappedTARI', version: '1' },
   waitForTransactionReceipt: vi.fn(),
   getTransaction: vi.fn(),
   getTransactionCount: vi.fn(),
@@ -127,7 +127,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(console, 'debug').mockImplementation(() => {})
   mocks.signTypedData.mockResolvedValue(SIGNATURE)
-  mocks.domain = { name: 'wTARI', version: '1' }
+  mocks.domain = { name: 'WrappedTARI', version: '1' }
   mocks.writeContract.mockResolvedValue('0xhash')
   mocks.waitForTransactionReceipt.mockResolvedValue({ status: 'success', transactionHash: '0xhash' })
   // the burn's nonce is 7 and not used yet
@@ -198,10 +198,11 @@ describe('useBridgeToTari destination check (C26)', () => {
 })
 
 describe('useBridgeToTari EIP-712 domain check (SEC-27)', () => {
-  // live Base Sepolia wTARI domain is wTARI / 1
+  // live Base Sepolia wTARI domain is WrappedTARI / 1
   it.each([
     ['name', { name: 'wXTM', version: '1' }],
-    ['version', { name: 'wTARI', version: '2' }],
+    ['retired token name', { name: 'wTARI', version: '1' }],
+    ['version', { name: 'WrappedTARI', version: '2' }],
   ])('does not sign or burn when the RPC reports another domain %s', async (_, domain) => {
     mocks.domain = domain
     mocks.refreshOotleRegistry.mockResolvedValue([ASSET])
@@ -546,7 +547,7 @@ describe('useBridgeToTari pre-submission reverts (SEC-53)', () => {
   const WXTM = { ...ASSET, kind: 'wxtm', chainId: sepolia.id, evmToken: 'wXTM' } as AssetConfig
 
   it.each([
-    ['wTARI', ASSET, DEST, { name: 'wTARI', version: '1' }],
+    ['wTARI', ASSET, DEST, { name: 'WrappedTARI', version: '1' }],
     ['wXTM', WXTM, 'tari-address', { name: 'wXTM', version: '1' }],
   ] as const)('shows the cancel message when the %s signature is rejected', async (_, asset, dest, domain) => {
     mocks.domain = domain
@@ -560,7 +561,7 @@ describe('useBridgeToTari pre-submission reverts (SEC-53)', () => {
   })
 
   it.each([
-    ['wTARI', ASSET, DEST, { name: 'wTARI', version: '1' }],
+    ['wTARI', ASSET, DEST, { name: 'WrappedTARI', version: '1' }],
     ['wXTM', WXTM, 'tari-address', { name: 'wXTM', version: '1' }],
   ] as const)('shows the cancel message when the %s write is rejected', async (_, asset, dest, domain) => {
     mocks.domain = domain
