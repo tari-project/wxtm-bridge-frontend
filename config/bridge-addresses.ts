@@ -10,14 +10,18 @@ import { baseSepolia, mainnet, sepolia } from 'viem/chains'
 export const TARI_COLD_WALLET_ADDRESSES: Record<string, string> = {
   mainnet: '',
   nextnet: '',
-  esmeralda: '',
+  // Dev bridge wallet: getCompleteAddress() of the dev proposer's and finalizer's own bridge wallets, 2026-12-07 (SEC-62).
+  esmeralda: 'f2628Lzpwp8TQxF2BotpnS5VVySf4L1RMkwT2KVGY2wN4TZJDNqpuL8wgdkLszSmTSvTgg4sGmTwwzTKp8iPkaLDi15',
 }
 
 // Bridge Ootle cold-account address (bech32m) per Ootle network. An empty value blocks wTARI wraps there.
 // TODO(owner): fill in, verified against the live cold account the same way.
 export const OOTLE_COLD_ACCOUNT_ADDRESSES: Record<string, string> = {
   mainnet: '',
-  esmeralda: '',
+  // Dev cold account component_279ddc2c…dfd3: walletd confirmed this deposit address as the account's own,
+  // dev proposer and finalizer, 2026-12-07 (SEC-62).
+  esmeralda:
+    'otl_esm_14ecyysxjz6xl42zzpt4w3qt253s7lu2h900s9842yzg5u94e0v7npkqqwf7zws2xnt7wqwghs75sr6y2cjdsvesak5etzfx9d37t2fgv2td9k',
 }
 
 // EIP-712 domain name/version of each token per chain id. Read on-chain via eip712Domain() on 2026-12-02
