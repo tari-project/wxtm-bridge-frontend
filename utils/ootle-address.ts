@@ -31,6 +31,11 @@ function isRistrettoPoint(hex: string): boolean {
   }
 }
 
+// 64 key bytes (account + view) plus at most a 64-byte destination tag, matching OotleAddress::decode_bech32
+// and wTARIBridge._checkTargetTariAddress; ootle-ts-bindings caps total string length at 220 (sized for the
+// 8-char otl_esm_ HRP), which otherwise admits 65..66-byte tags under the 4-char mainnet otl_ HRP.
+const MAX_OOTLE_PAYLOAD_BYTES = 64 + 64
+
 // A full Ootle address on Universe's network: decoded with the canonical Ootle decoder (the one the
 // processor uses), on that network, with account and view keys that are valid Ristretto255 points.
 // A checksum-valid address with a bad key would otherwise pass, and wTARI burned to it is never paid out.
@@ -38,6 +43,8 @@ export function isOotleAddress(address: string, network: string | undefined): bo
   const name = network?.toLowerCase()
   if (!name || !getOotleAddressPrefix(name)) return false
   try {
+    const { words } = bech32m.decode(address, 1023)
+    if (bech32m.fromWords(words).length > MAX_OOTLE_PAYLOAD_BYTES) return false
     const decoded = decodeOotleAddress(address)
     return (
       decoded.network === name && isRistrettoPoint(decoded.accountPublicKey) && isRistrettoPoint(decoded.viewOnlyKey)
