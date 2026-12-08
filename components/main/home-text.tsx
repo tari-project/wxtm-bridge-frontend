@@ -10,14 +10,14 @@ export const HomeText: React.FC = ({}) => {
       <div className="relative w-[116px] h-[126px]">
         <Image src="/icons/coin.png" fill alt="coin icon" className="object-cover" />
       </div>
-      <div className="font-normal leading-[0.8] text-5xl tracking-tight lg:text-[54px] xl:text-[70px] whitespace-pre-line text-pretty">
-        {t('bridge_title_prefix')} <span className="font-semibold">{t('xtm_token')}</span>{' '}
+      <div className="font-normal leading-[0.9] text-5xl tracking-tight lg:text-[54px] xl:text-[70px] whitespace-pre-line text-pretty">
+        {t('bridge_title_prefix')} <span className="font-semibold">{t('xtm_token')}</span> {t('bridge_title_or')}{' '}
+        <span className="font-semibold">{t('tari_token')}</span>{' '}
         <span className="hidden short:inline">{t('bridge_title_suffix_inline')}</span>
         <span className="inline short:hidden">{t('bridge_title_suffix_break')}</span>
       </div>
-      <div className="font-normal text-[20px] leading-none tracking-tighter lg:text-[24px] xl:text-[27px]">
-        {t('bridge_description_prefix')}
-        <span className="font-semibold">{t('layerzero_oft')}</span> {t('bridge_description_suffix')}
+      <div className="font-normal text-[20px] leading-[1.2] tracking-tighter lg:text-[24px] xl:text-[27px]">
+        {t('bridge_description')}
       </div>
     </div>
   )

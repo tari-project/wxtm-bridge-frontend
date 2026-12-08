@@ -37,7 +37,6 @@ export const MainComponent = ({ remainingDailyLimit }: MainComponentProps) => {
     if (asset.status === 'unwrap_only')
       notices.push(t('chain_retiring', { token: asset.evmToken, chain: asset.chainName }))
   }
-  if (route.asset.kind === 'ootle') notices.push(t('ootle_no_peg_out'))
   if (ootleWrapInFlight) notices.push(t('ootle_wrap_in_flight'))
   if (route.isWrapping && depositAddressUnverified[route.asset.tariNetwork])
     notices.push(t('deposit_address_unverified'))
