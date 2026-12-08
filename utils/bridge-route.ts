@@ -35,6 +35,8 @@ export type BridgeRoute = {
 }
 
 const TARI_ICON = '/icons/tari.png'
+// What the selector shows for each Tari side: L1 is XTM, L2 (Ootle) is TARI.
+const TARI_SIDE_LABELS: Record<AssetConfig['tariNetwork'], string> = { Tari: 'XTM', Ootle: 'TARI' }
 const EVM_ICON = '/icons/eth.png'
 
 export function getExplorerUrl(chainId: number): string {
@@ -217,8 +219,13 @@ export function deriveRoute(from: NetworkOption, to: NetworkOption, assets: Asse
 export function getNetworkChoices(assets: AssetConfig[]): Network[] {
   const networks: Network[] = []
   for (const asset of assets) {
-    if (!networks.some((n) => n.name === asset.tariNetwork)) {
-      networks.push({ name: asset.tariNetwork, icon: TARI_ICON, token: asset.tariToken, option: asset.tariNetwork })
+    if (!networks.some((n) => n.option === asset.tariNetwork)) {
+      networks.push({
+        name: TARI_SIDE_LABELS[asset.tariNetwork],
+        icon: TARI_ICON,
+        token: asset.tariToken,
+        option: asset.tariNetwork,
+      })
     }
     if (!networks.some((n) => isEvmFor(n.option, asset))) {
       networks.push({
