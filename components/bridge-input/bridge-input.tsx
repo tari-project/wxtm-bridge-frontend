@@ -7,7 +7,7 @@ import { useBridgeInfo } from '@/hooks/use-bridge-info'
 import { formatTokenAmount, parseWxtmTokenAmount } from '@/utils/parse-wxtm-token-amount'
 import { config } from '@/config'
 
-export const BridgeInput = ({ route, availableBalance, remainingDailyLimit }: BridgeInputProps) => {
+export const BridgeInput = ({ route, availableBalance, remainingDailyLimit, disabled }: BridgeInputProps) => {
   const [valueLength, setValueLength] = useState(5)
   const { fromToken } = useBridgeInfo(route)
   const { minAmount, maxAmount, tariToken } = route.asset
@@ -79,6 +79,7 @@ export const BridgeInput = ({ route, availableBalance, remainingDailyLimit }: Br
           message: 'Max 6 decimal places allowed',
         },
         validate: (value) => {
+          if (disabled) return false
           if (value === '' || value === undefined) {
             return 'Amount is required'
           }
@@ -109,6 +110,7 @@ export const BridgeInput = ({ route, availableBalance, remainingDailyLimit }: Br
           type="number"
           variant="standard"
           placeholder="0"
+          disabled={disabled}
           error={Boolean(errors.amount)}
           helperText={helperText as React.ReactNode}
           onKeyDown={handleKeyDown}

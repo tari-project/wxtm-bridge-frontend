@@ -4,6 +4,7 @@ import {
   lockOotleWrapInFlight,
   releaseBridgeStart,
   releaseOotleWrapInFlight,
+  setNetworks,
   useBridgeStore,
 } from './bridge'
 
@@ -38,5 +39,14 @@ describe('bridge start claim', () => {
     const b = claimBridgeStart()
     expect(b).not.toBe('')
     expect(b).not.toBe(a)
+  })
+})
+
+describe('setNetworks', () => {
+  it('clears the daily-limit banner when the route changes', () => {
+    useBridgeStore.setState({ exceededDailyLimit: true })
+    const { fromNetwork, toNetwork } = useBridgeStore.getState()
+    setNetworks(toNetwork, fromNetwork)
+    expect(useBridgeStore.getState().exceededDailyLimit).toBe(false)
   })
 })

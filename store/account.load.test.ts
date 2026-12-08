@@ -36,7 +36,8 @@ vi.mock('@/clients/tari-ootle-signer', async (importOriginal) => ({
   getOotleBalance: vi.fn(async () => ({ available: '0', pending: '0' })),
 }))
 
-const { loadOotleBridge, useTariAccountStore } = await import('./account')
+const { loadOotleAccount, loadOotleBridge, useTariAccountStore } = await import('./account')
+const { OotleSignerError } = await import('@/clients/tari-ootle-signer')
 const { useBridgeStore } = await import('./bridge')
 const useAppStore = (await import('./app')).default
 
@@ -55,6 +56,7 @@ beforeEach(() => {
   useBridgeStore.setState({
     ootleAssets: [],
     ootleColdAccountAddress: '',
+    ootleUnavailable: false,
     depositAddressUnverified: { Tari: false, Ootle: false },
   })
   mocks.getParams.mockResolvedValue({
@@ -93,6 +95,44 @@ describe('loadOotleBridge validates the Universe Ootle account (C26)', () => {
     await loadOotleBridge()
     expect(useTariAccountStore.getState().ootleAccount).toBeUndefined()
     expect(useBridgeStore.getState().ootleAssets).toEqual([])
+  })
+})
+
+describe('loadOotleBridge offers TARI while the L2 wallet is locked', () => {
+  beforeEach(() => {
+    mocks.getOotleAccount.mockRejectedValue(new OotleSignerError('l2_unavailable'))
+  })
+
+  it('lists the routes without an account', async () => {
+    await loadOotleBridge()
+    expect(useTariAccountStore.getState().ootleAccount).toBeUndefined()
+    expect(useBridgeStore.getState().ootleAssets).toHaveLength(1)
+    expect(useBridgeStore.getState().ootleUnavailable).toBe(true)
+  })
+
+  it('loads the account once the wallet unlocks', async () => {
+    await loadOotleBridge()
+    mocks.getOotleAccount.mockResolvedValue({ address: VALID, network: 'esmeralda' })
+    await expect(loadOotleAccount()).resolves.toBe('loaded')
+    expect(useTariAccountStore.getState().ootleAccount?.address).toBe(VALID)
+    expect(useBridgeStore.getState().ootleUnavailable).toBe(false)
+    expect(useBridgeStore.getState().ootleAssets).toHaveLength(1)
+  })
+
+  it('withdraws the routes if the unlocked account is invalid', async () => {
+    await loadOotleBridge()
+    mocks.getOotleAccount.mockResolvedValue({ address: BAD_KEY, network: 'esmeralda' })
+    await expect(loadOotleAccount()).resolves.toBe('invalid')
+    expect(useBridgeStore.getState().ootleAssets).toEqual([])
+    expect(useBridgeStore.getState().ootleUnavailable).toBe(false)
+  })
+
+  it('keeps waiting through a transient error', async () => {
+    await loadOotleBridge()
+    mocks.getOotleAccount.mockRejectedValue(new Error('failed'))
+    await expect(loadOotleAccount()).resolves.toBe('error')
+    expect(useBridgeStore.getState().ootleAssets).toHaveLength(1)
+    expect(useBridgeStore.getState().ootleUnavailable).toBe(true)
   })
 })
 

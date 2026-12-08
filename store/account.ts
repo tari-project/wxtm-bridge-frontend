@@ -6,7 +6,13 @@ import { BridgeTxDetails } from '@/clients/tari-l1-signer'
 import { getOotleAccount, getOotleBalance, OotleAccount, OotleSignerError } from '@/clients/tari-ootle-signer'
 import { OotleWrapTokenService, UserUnwrappedTransactionDTO } from '@tari-project/wxtm-bridge-backend-api'
 import { AssetConfig, getOotleAssets } from '@/utils/bridge-route'
-import { DepositAddressProblem, setDepositAddressUnverified, setOotleConfig, setOotleUnavailable } from './bridge'
+import {
+  DepositAddressProblem,
+  setDepositAddressUnverified,
+  setOotleConfig,
+  setOotleUnavailable,
+  useBridgeStore,
+} from './bridge'
 import useAppStore from './app'
 import { isOotleAddress, isOotleParamsForNetwork, isSameOotleAddress } from '@/utils/ootle-address'
 import { OOTLE_COLD_ACCOUNT_ADDRESSES } from '@/config/bridge-addresses'
@@ -84,7 +90,6 @@ export const setTariAccount = async () => {
           ? ongoingBridgeTx
           : undefined,
     })
-
   } catch (error) {
     console.error('[ TAPPLET-BRIDGE ] error loading the Tari balance and ongoing bridge tx: ', errorSummary(error))
   }
@@ -334,37 +339,58 @@ async function fetchOotleRegistry(): Promise<
   }
 }
 
-// Offers the Ootle routes only when the backend has a usable wTARI chain and Universe's Ootle wallet is open.
+// Offers the Ootle routes when the backend has a usable wTARI chain and Universe has L2 on this network.
+// A locked or disabled L2 wallet still offers them: the account loads once it opens (see loadOotleAccount),
+// and until then the TARI balance reads 0, so nothing can be sent.
 export const loadOotleBridge = async () => {
   if (process.env.NODE_ENV === 'development') return
 
   const registry = await fetchOotleRegistry()
   if (!registry?.assets.length) return
 
-  try {
-    const ootleAccount = await getOotleAccount()
-    // The account address is the unwrap destination: validate Universe's reply once at the boundary.
-    const network = useAppStore.getState().network
-    if (
-      ootleAccount.network.toLowerCase() !== network.toLowerCase() ||
-      !isOotleAddress(ootleAccount.address, network)
-    ) {
-      console.error(`[ TAPPLET-BRIDGE ] Universe's Ootle account is not a valid address on ${network}; hiding Ootle`)
-      return
-    }
-    useTariAccountStore.setState({ ootleAccount })
-  } catch (error) {
-    if (error instanceof OotleSignerError && error.code === 'l2_unavailable') {
-      setOotleUnavailable(true)
-    } else {
-      console.error('[ TAPPLET-BRIDGE ] error getting the Ootle account: ', errorSummary(error))
-    }
-    return
-  }
+  if ((await loadOotleAccount()) !== 'loaded' && !useBridgeStore.getState().ootleUnavailable) return
 
-  await refreshOotleBalance()
   setDepositAddressUnverified('Ootle', registry.depositAddressProblem)
   setOotleConfig(registry.assets, registry.coldAccountAddress, registry.depositsReady)
+}
+
+type OotleAccountLoad = 'loaded' | 'unavailable' | 'invalid' | 'error'
+let accountLoad: Promise<OotleAccountLoad> | undefined
+
+// Reads Universe's Ootle account and balance. 'unavailable' while the L2 wallet is locked or off;
+// callers retry later. 'invalid' when Universe's reply can't be trusted: Ootle is withdrawn. 'error'
+// for anything else, leaving the state as it was. Concurrent calls share one request.
+export const loadOotleAccount = (): Promise<OotleAccountLoad> => {
+  accountLoad ??= (async () => {
+    try {
+      const ootleAccount = await getOotleAccount()
+      // The account address is the unwrap destination: validate Universe's reply once at the boundary.
+      const network = useAppStore.getState().network
+      if (
+        ootleAccount.network.toLowerCase() !== network.toLowerCase() ||
+        !isOotleAddress(ootleAccount.address, network)
+      ) {
+        console.error(`[ TAPPLET-BRIDGE ] Universe's Ootle account is not a valid address on ${network}; hiding Ootle`)
+        setOotleUnavailable(false)
+        setOotleConfig([], '', false)
+        return 'invalid' as const
+      }
+      useTariAccountStore.setState({ ootleAccount })
+    } catch (error) {
+      if (error instanceof OotleSignerError && error.code === 'l2_unavailable') {
+        setOotleUnavailable(true)
+        return 'unavailable' as const
+      }
+      console.error('[ TAPPLET-BRIDGE ] error getting the Ootle account: ', errorSummary(error))
+      return 'error' as const
+    }
+    setOotleUnavailable(false)
+    await refreshOotleBalance()
+    return 'loaded' as const
+  })().finally(() => {
+    accountLoad = undefined
+  })
+  return accountLoad
 }
 
 let registryRefresh: Promise<AssetConfig[] | undefined> | undefined
@@ -377,8 +403,8 @@ export const refreshOotleRegistry = (): Promise<AssetConfig[] | undefined> => {
     try {
       const registry = await fetchOotleRegistry()
       if (!registry) return undefined
-      // Only a loaded Ootle bridge has a selector to update.
-      if (useTariAccountStore.getState().ootleAccount) {
+      // Only an offered Ootle bridge has a selector to update.
+      if (useTariAccountStore.getState().ootleAccount || useBridgeStore.getState().ootleUnavailable) {
         setDepositAddressUnverified('Ootle', registry.depositAddressProblem)
         setOotleConfig(registry.assets, registry.coldAccountAddress, registry.depositsReady)
       }

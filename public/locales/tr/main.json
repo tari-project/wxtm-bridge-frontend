@@ -77,7 +77,6 @@
   "invalid_amount": "En fazla 6 ondalık basamak içeren bir tutar girin. Hiçbir token yakılmadı.",
   "official_token_address": "Official {{token}} Token Address",
   "ootle_too_many_open_wraps": "Too many wraps are already pending from this connection. Wait for them to finish before starting a new one.",
-  "ootle_unavailable": "Ootle bridging is unavailable: Tari Universe does not support Ootle on this network, or your wallet PIN is not set.",
   "switch_chain_error": "Switch your wallet to {{chain}} to continue.",
   "bridge_paused": "Köprü duraklatıldı. Lütfen daha sonra tekrar deneyin.",
   "ootle_wrap_error": "We could not start your wrap. Your TARI has not been sent; please try again.",
@@ -94,5 +93,6 @@
   "unwrap_paused": "wTARI açma işlemi duraklatıldı. Lütfen daha sonra tekrar deneyin. Hiçbir token yakılmadı.",
   "unwrap_minimum_amount": "Minimum wTARI açma tutarı 1000 tokendir. Hiçbir token yakılmadı.",
   "unwrap_cancelled": "İsteği iptal ettiniz. Hiçbir token yakılmadı.",
-  "unwrap_not_started": "Açma işleminiz başlatılamadı. Hiçbir işlem gönderilmedi ve hiçbir token yakılmadı. Lütfen tekrar deneyin."
+  "unwrap_not_started": "Açma işleminiz başlatılamadı. Hiçbir işlem gönderilmedi ve hiçbir token yakılmadı. Lütfen tekrar deneyin.",
+  "l2_wallet_not_connected": "L2 Wallet not connected"
 }

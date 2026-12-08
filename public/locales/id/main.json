@@ -77,7 +77,6 @@
   "invalid_amount": "Masukkan jumlah dengan maksimal 6 angka desimal. Tidak ada token yang dibakar.",
   "official_token_address": "Official {{token}} Token Address",
   "ootle_too_many_open_wraps": "Too many wraps are already pending from this connection. Wait for them to finish before starting a new one.",
-  "ootle_unavailable": "Ootle bridging is unavailable: Tari Universe does not support Ootle on this network, or your wallet PIN is not set.",
   "switch_chain_error": "Switch your wallet to {{chain}} to continue.",
   "bridge_paused": "Bridge sedang dijeda. Silakan coba lagi nanti.",
   "ootle_wrap_error": "We could not start your wrap. Your TARI has not been sent; please try again.",
@@ -94,5 +93,6 @@
   "unwrap_paused": "Unwrap wTARI sedang dijeda. Silakan coba lagi nanti. Tidak ada token yang dibakar.",
   "unwrap_minimum_amount": "Jumlah minimum unwrap wTARI adalah 1000 token. Tidak ada token yang dibakar.",
   "unwrap_cancelled": "Anda membatalkan permintaan. Tidak ada token yang dibakar.",
-  "unwrap_not_started": "Kami tidak dapat memulai unwrap Anda. Tidak ada transaksi yang dikirim dan tidak ada token yang dibakar. Silakan coba lagi."
+  "unwrap_not_started": "Kami tidak dapat memulai unwrap Anda. Tidak ada transaksi yang dikirim dan tidak ada token yang dibakar. Silakan coba lagi.",
+  "l2_wallet_not_connected": "L2 Wallet not connected"
 }

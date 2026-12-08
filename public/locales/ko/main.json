@@ -77,7 +77,6 @@
   "invalid_amount": "소수점 이하 6자리 이내로 수량을 입력하세요. 소각된 토큰은 없습니다.",
   "official_token_address": "Official {{token}} Token Address",
   "ootle_too_many_open_wraps": "Too many wraps are already pending from this connection. Wait for them to finish before starting a new one.",
-  "ootle_unavailable": "Ootle bridging is unavailable: Tari Universe does not support Ootle on this network, or your wallet PIN is not set.",
   "switch_chain_error": "Switch your wallet to {{chain}} to continue.",
   "bridge_paused": "브리지가 일시 중지되었습니다. 나중에 다시 시도해 주세요.",
   "ootle_wrap_error": "We could not start your wrap. Your TARI has not been sent; please try again.",
@@ -94,5 +93,6 @@
   "unwrap_paused": "wTARI 언래핑이 일시 중지되었습니다. 나중에 다시 시도하세요. 소각된 토큰은 없습니다.",
   "unwrap_minimum_amount": "wTARI 최소 언래핑 수량은 1000 토큰입니다. 소각된 토큰은 없습니다.",
   "unwrap_cancelled": "요청을 취소했습니다. 소각된 토큰은 없습니다.",
-  "unwrap_not_started": "언래핑을 시작하지 못했습니다. 전송된 트랜잭션이 없으며 소각된 토큰도 없습니다. 다시 시도하세요."
+  "unwrap_not_started": "언래핑을 시작하지 못했습니다. 전송된 트랜잭션이 없으며 소각된 토큰도 없습니다. 다시 시도하세요.",
+  "l2_wallet_not_connected": "L2 Wallet not connected"
 }

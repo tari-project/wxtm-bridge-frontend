@@ -29,6 +29,8 @@ interface BridgeConfigStoreState {
   // params.depositAddressReady: false while the backend is not accepting Ootle deposits (create answers 503).
   ootleDepositsReady: boolean
   ootleUnavailable: boolean
+  // A short-lived message at the bottom of the bridge; id restarts its timer when the same text repeats.
+  toast: { id: number; message: string } | undefined
   // paymentId of the Ootle wrap between its deposit and tokens-sent ('' if none); no new bridge may
   // start meanwhile, and only that wrap may release it.
   ootleWrapInFlightId: string
@@ -63,6 +65,7 @@ const initialState: BridgeConfigStoreState = {
   ootleColdAccountAddress: '',
   ootleDepositsReady: true,
   ootleUnavailable: false,
+  toast: undefined,
   ootleWrapInFlightId: '',
   bridgeStartId: '',
   bridgeError: '',
@@ -108,13 +111,19 @@ export const setDepositAddressUnverified = (network: AssetConfig['tariNetwork'],
 }
 
 export const setNetworks = (fromNetwork: Network, toNetwork: Network) =>
-  useBridgeStore.setState({ fromNetwork, toNetwork })
+  // the daily-limit banner belongs to the route that hit it; a new route starts clear
+  useBridgeStore.setState({ fromNetwork, toNetwork, exceededDailyLimit: false })
 
 export const setOotleConfig = (
   ootleAssets: AssetConfig[],
   ootleColdAccountAddress: string,
   ootleDepositsReady = true,
 ) => useBridgeStore.setState({ ootleAssets, ootleColdAccountAddress, ootleDepositsReady })
+
+let toastId = 0
+export const showToast = (message: string) => useBridgeStore.setState({ toast: { id: ++toastId, message } })
+export const clearToast = (id: number) =>
+  useBridgeStore.setState((s) => (s.toast?.id === id ? { toast: undefined } : s))
 
 export const setOotleUnavailable = (ootleUnavailable: boolean) => useBridgeStore.setState({ ootleUnavailable })
 // Takes the in-flight lock for paymentId when it is free or already this wrap's; false when another wrap holds it.
