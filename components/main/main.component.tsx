@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { HiExclamationTriangle } from 'react-icons/hi2'
 
 import { MainComponentProps } from './main.types'
@@ -17,7 +17,7 @@ import { openExternalLink } from '@/utils/universe'
 import { useBridgeStatus } from '@/hooks/use-bridge-status'
 import { useBridgeStore } from '@/store/bridge'
 import { useBridgeRoute } from '@/hooks/use-bridge-route'
-import useAppStore, { TARI_WRAP_COMING_SOON } from '@/store/app'
+import useAppStore, { FEATURES_REFRESH_MS, refreshFeatures, TARI_WRAP_COMING_SOON } from '@/store/app'
 
 // TODO - add translation keys
 
@@ -31,6 +31,10 @@ export const MainComponent = ({ remainingDailyLimit }: MainComponentProps) => {
   const depositAddressUnverified = useBridgeStore((s) => s.depositAddressUnverified)
   const { route } = useBridgeRoute()
   const tariWrapComingSoon = useAppStore((s) => s.features.includes(TARI_WRAP_COMING_SOON))
+  useEffect(() => {
+    const interval = setInterval(() => void refreshFeatures(), FEATURES_REFRESH_MS)
+    return () => clearInterval(interval)
+  }, [])
   const showTariWrapNotice = tariWrapComingSoon && route.asset.kind === 'ootle' && route.isWrapping
   const burn = useTariAccountStore(selectUnconfirmedBurn)
   const unconfirmedBurn = burn?.type === 'unwrap' ? burn : undefined

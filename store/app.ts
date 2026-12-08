@@ -87,6 +87,15 @@ const useAppStore = create<AppStoreState>()(() => ({
   ...initialState,
 }))
 
+// Flags are re-read on this interval while the bridge is open, so turning one off drops its notice.
+export const FEATURES_REFRESH_MS = 5 * 60 * 1000
+
+export const refreshFeatures = async (network = useAppStore.getState().network) => {
+  if (!network) return
+  const features = await fetchFeatures(network)
+  useAppStore.setState({ features })
+}
+
 export const setAppConfig = async () => {
   const signer = useTariSigner.getState().signer
 
@@ -100,7 +109,7 @@ export const setAppConfig = async () => {
     const network =
       process.env.NODE_ENV === 'development' ? (process.env.NEXT_PUBLIC_TARI_NETWORK ?? '') : await signer.getNetwork()
     const isMainNet = network === 'mainnet'
-    if (network) void fetchFeatures(network).then((features) => useAppStore.setState({ features }))
+    if (network) void refreshFeatures(network)
 
     const envs =
       process.env.NODE_ENV === 'development'
