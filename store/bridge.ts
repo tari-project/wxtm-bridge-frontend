@@ -108,7 +108,8 @@ export const setDepositAddressUnverified = (network: AssetConfig['tariNetwork'],
 }
 
 export const setNetworks = (fromNetwork: Network, toNetwork: Network) =>
-  useBridgeStore.setState({ fromNetwork, toNetwork })
+  // the daily-limit banner belongs to the route that hit it; a new route starts clear
+  useBridgeStore.setState({ fromNetwork, toNetwork, exceededDailyLimit: false })
 
 export const setOotleConfig = (
   ootleAssets: AssetConfig[],
