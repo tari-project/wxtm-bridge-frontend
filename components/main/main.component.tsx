@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { TransactionHistory } from '../history/history.component'
 import { BridgeForm } from '../bridge-form/bridge-form.component'
 import { HomeText } from './home-text'
+import { Toast } from '../toast'
 import { removeLocalBurn, selectUnconfirmedBurn, useTariAccountStore } from '@/store/account'
 import { getExplorerUrl } from '@/utils/bridge-route'
 import { buildEtherscanLink } from '@/utils/tariNetwork'
@@ -25,7 +26,6 @@ export const MainComponent = ({ remainingDailyLimit }: MainComponentProps) => {
   const [showHistory, setShowHistory] = useState(false)
   const exceededDailyLimit = useBridgeStore((s) => s.exceededDailyLimit)
   const bridgeTxs = useTariAccountStore((s) => s.combinedBridgeTxs)
-  const ootleUnavailable = useBridgeStore((s) => s.ootleUnavailable)
   const ootleAssets = useBridgeStore((s) => s.ootleAssets)
   const ootleWrapInFlight = useBridgeStore((s) => s.ootleWrapInFlightId !== '')
   const depositAddressUnverified = useBridgeStore((s) => s.depositAddressUnverified)
@@ -36,7 +36,6 @@ export const MainComponent = ({ remainingDailyLimit }: MainComponentProps) => {
   const unconfirmedBurn = burn?.type === 'unwrap' ? burn : undefined
 
   const notices: string[] = []
-  if (ootleUnavailable) notices.push(t('ootle_unavailable'))
   for (const asset of ootleAssets) {
     if (asset.status === 'unwrap_only')
       notices.push(t('chain_retiring', { token: asset.evmToken, chain: asset.chainName }))
@@ -69,8 +68,8 @@ export const MainComponent = ({ remainingDailyLimit }: MainComponentProps) => {
           <div className="p-4 rounded-2xl bg-white/25 backdrop-blur-sm shadow-lg">
             <div className="font-light leading-none text-[16px] text-center text-pretty text-balance">
               We cannot process your transaction because{' '}
-              <span className="font-medium">the transaction limit has been reached for the day.</span> Please try
-              again tomorrow.
+              <span className="font-medium">the transaction limit has been reached for the day.</span> Please try again
+              tomorrow.
             </div>
           </div>
         </div>
@@ -161,6 +160,7 @@ export const MainComponent = ({ remainingDailyLimit }: MainComponentProps) => {
     <section className="w-full h-full mx-auto relative md:w-[90vw] lg:w-[85vw]">
       {offlineMarkup}
       <HomeText />
+      <Toast />
       {mainMarkup}
     </section>
   )

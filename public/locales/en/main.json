@@ -80,7 +80,6 @@
   "invalid_ootle_address": "The destination is not a valid Ootle address for this network.",
   "official_token_address": "Official {{token}} Token Address",
   "ootle_too_many_open_wraps": "Too many wraps are already pending from this connection. Wait for them to finish before starting a new one.",
-  "ootle_unavailable": "Ootle bridging is unavailable: Tari Universe does not support Ootle on this network, or your wallet PIN is not set.",
   "switch_chain_error": "Switch your wallet to {{chain}} to continue.",
   "bridge_paused": "The bridge is paused. Please try again later.",
   "ootle_wrap_error": "We could not start your wrap. Your TARI has not been sent; please try again.",
@@ -120,5 +119,6 @@
   "earlier_unwrap_dismiss": "Dismiss",
   "unwrap_outcome_unknown": "Your unwrap transaction was replaced in your wallet, so we can't tell from here whether it burned your {{token}}. Look up your wallet address in the {{chain}} explorer to see what the replacing transaction did. New bridges stay paused until the bridge lists this unwrap or you dismiss it. The original transaction hash is below.",
   "fee_unknown": "Unknown: the bridge fee could not be loaded",
-  "pending_subtext_fee_unknown": "You'll receive your {{toToken}}, less the bridge fee, in no more than {{bridgingTime}}. Funds are automatically transferred {{direction}} your linked Tari Universe wallet. You don't need to do anything else."
+  "pending_subtext_fee_unknown": "You'll receive your {{toToken}}, less the bridge fee, in no more than {{bridgingTime}}. Funds are automatically transferred {{direction}} your linked Tari Universe wallet. You don't need to do anything else.",
+  "l2_wallet_not_connected": "L2 Wallet not connected"
 }

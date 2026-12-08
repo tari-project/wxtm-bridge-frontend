@@ -75,7 +75,6 @@
   "invalid_amount": "Voer ’n bedrag met hoogstens 6 desimale plekke in. Geen tokens is verbrand nie.",
   "official_token_address": "Official {{token}} Token Address",
   "ootle_too_many_open_wraps": "Too many wraps are already pending from this connection. Wait for them to finish before starting a new one.",
-  "ootle_unavailable": "Ootle bridging is unavailable: Tari Universe does not support Ootle on this network, or your wallet PIN is not set.",
   "switch_chain_error": "Switch your wallet to {{chain}} to continue.",
   "bridge_paused": "Die brug is tans onderbreek. Probeer asseblief later weer.",
   "ootle_wrap_error": "We could not start your wrap. Your TARI has not been sent; please try again.",
@@ -92,5 +91,6 @@
   "unwrap_paused": "Die ontvou van wTARI is onderbreek. Probeer later weer. Geen tokens is verbrand nie.",
   "unwrap_minimum_amount": "Die minimum bedrag om wTARI te ontvou is 1000 tokens. Geen tokens is verbrand nie.",
   "unwrap_cancelled": "Jy het die versoek gekanselleer. Geen tokens is verbrand nie.",
-  "unwrap_not_started": "Ons kon nie jou ontvou-versoek begin nie. Geen transaksie is gestuur nie en geen tokens is verbrand nie. Probeer asseblief weer."
+  "unwrap_not_started": "Ons kon nie jou ontvou-versoek begin nie. Geen transaksie is gestuur nie en geen tokens is verbrand nie. Probeer asseblief weer.",
+  "l2_wallet_not_connected": "L2 Wallet not connected"
 }

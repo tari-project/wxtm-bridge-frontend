@@ -77,7 +77,6 @@
   "invalid_amount": "小数点以下6桁以内の金額を入力してください。トークンはバーンされていません。",
   "official_token_address": "Official {{token}} Token Address",
   "ootle_too_many_open_wraps": "Too many wraps are already pending from this connection. Wait for them to finish before starting a new one.",
-  "ootle_unavailable": "Ootle bridging is unavailable: Tari Universe does not support Ootle on this network, or your wallet PIN is not set.",
   "switch_chain_error": "Switch your wallet to {{chain}} to continue.",
   "bridge_paused": "ブリッジは一時停止中です。後でもう一度お試しください。",
   "ootle_wrap_error": "We could not start your wrap. Your TARI has not been sent; please try again.",
@@ -94,5 +93,6 @@
   "unwrap_paused": "wTARI のアンラップは一時停止中です。後でもう一度お試しください。トークンはバーンされていません。",
   "unwrap_minimum_amount": "wTARI のアンラップの最小数量は 1000 トークンです。トークンはバーンされていません。",
   "unwrap_cancelled": "リクエストをキャンセルしました。トークンはバーンされていません。",
-  "unwrap_not_started": "アンラップを開始できませんでした。トランザクションは送信されておらず、トークンはバーンされていません。もう一度お試しください。"
+  "unwrap_not_started": "アンラップを開始できませんでした。トランザクションは送信されておらず、トークンはバーンされていません。もう一度お試しください。",
+  "l2_wallet_not_connected": "L2 Wallet not connected"
 }

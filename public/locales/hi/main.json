@@ -77,7 +77,6 @@
   "invalid_amount": "अधिकतम 6 दशमलव स्थानों वाली राशि दर्ज करें। कोई टोकन बर्न नहीं हुआ।",
   "official_token_address": "Official {{token}} Token Address",
   "ootle_too_many_open_wraps": "Too many wraps are already pending from this connection. Wait for them to finish before starting a new one.",
-  "ootle_unavailable": "Ootle bridging is unavailable: Tari Universe does not support Ootle on this network, or your wallet PIN is not set.",
   "switch_chain_error": "Switch your wallet to {{chain}} to continue.",
   "bridge_paused": "ब्रिज अभी रुका हुआ है। कृपया बाद में फिर से कोशिश करें।",
   "ootle_wrap_error": "We could not start your wrap. Your TARI has not been sent; please try again.",
@@ -94,5 +93,6 @@
   "unwrap_paused": "wTARI अनरैपिंग रुकी हुई है। कृपया बाद में फिर प्रयास करें। कोई टोकन बर्न नहीं हुआ।",
   "unwrap_minimum_amount": "wTARI अनरैप करने की न्यूनतम राशि 1000 टोकन है। कोई टोकन बर्न नहीं हुआ।",
   "unwrap_cancelled": "आपने अनुरोध रद्द कर दिया। कोई टोकन बर्न नहीं हुआ।",
-  "unwrap_not_started": "हम आपकी अनरैपिंग शुरू नहीं कर सके। कोई लेन-देन नहीं भेजा गया और कोई टोकन बर्न नहीं हुआ। कृपया फिर प्रयास करें।"
+  "unwrap_not_started": "हम आपकी अनरैपिंग शुरू नहीं कर सके। कोई लेन-देन नहीं भेजा गया और कोई टोकन बर्न नहीं हुआ। कृपया फिर प्रयास करें।",
+  "l2_wallet_not_connected": "L2 Wallet not connected"
 }

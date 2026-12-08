@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { erc20Abi } from 'viem'
 import { useConnection, useReadContract } from 'wagmi'
@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { MainComponentProps } from '../main'
 import { setIsModalOpen, setModalStep } from '@/store/modal'
 import { useFormContext } from 'react-hook-form'
-import { setBridgeError, setNetworks, setUnconfirmedError, useBridgeStore } from '@/store/bridge'
+import { setBridgeError, setNetworks, setUnconfirmedError, showToast, useBridgeStore } from '@/store/bridge'
 import { selectUnconfirmedBurn, useTariAccountStore } from '@/store/account'
 import useTariSigner from '@/store/signer'
 import useAppStore from '@/store/app'
@@ -73,7 +73,20 @@ export const BridgeForm = ({ remainingDailyLimit }: MainComponentProps) => {
     }
   }
 
+  // TARI routes stay listed while Universe's L2 wallet is locked, off or unreachable; say so on each pick.
+  const l2Missing = asset.kind === 'ootle' && !ootleAccount
+  useEffect(() => {
+    if (!l2Missing) return
+    showToast(t('l2_wallet_not_connected'))
+    setValue('amount', '', { shouldValidate: true })
+  }, [l2Missing, isWrapping, setValue, t])
+
   const handleContinueClick = async () => {
+    // an unwrap would have no TARI address to send to
+    if (l2Missing) {
+      showToast(t('l2_wallet_not_connected'))
+      return
+    }
     setBridgeError('')
     // Universe keeps one ongoing tx; a new bridge would overwrite an Ootle wrap's clientToken there.
     // Only guarded while Ootle is usable: otherwise the wrap can't be retried here and the backend
@@ -148,6 +161,7 @@ export const BridgeForm = ({ remainingDailyLimit }: MainComponentProps) => {
     : (balanceRes ?? BigInt(0)) / BigInt(10) ** BigInt(asset.evmDecimals - asset.tariDecimals)
 
   const handleMaxAmount = () => {
+    if (l2Missing) return
     const cap = BigInt(asset.maxAmount) * BigInt(config.MICRO_XTM_PER_XTM)
     const max = balanceMicro < cap ? balanceMicro : cap
     if (max > BigInt(0)) {
@@ -212,6 +226,7 @@ export const BridgeForm = ({ remainingDailyLimit }: MainComponentProps) => {
                         route={route}
                         availableBalance={balanceMicro}
                         remainingDailyLimit={remainingDailyLimit}
+                        disabled={l2Missing}
                       />
                     </div>
                     <div className="hidden lg:flex flex-col">
@@ -245,6 +260,7 @@ export const BridgeForm = ({ remainingDailyLimit }: MainComponentProps) => {
                         <button
                           className="w-[31px] h-[13px] flex items-center justify-center gap-[7px] border border-gray-500/50 rounded-3xl px-1.5 hover:cursor-pointer font-poppins font-medium text-[8px] leading-[100%] tracking-[0em]"
                           onClick={handleMaxAmount}
+                          disabled={l2Missing}
                         >
                           {t('max')}
                         </button>

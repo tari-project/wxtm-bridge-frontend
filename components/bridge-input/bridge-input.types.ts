@@ -9,4 +9,6 @@ export type BridgeInputProps = {
   // micro units
   availableBalance: bigint
   remainingDailyLimit?: bigint
+  // no amount can be entered, e.g. while the TARI side has no L2 wallet
+  disabled?: boolean
 }

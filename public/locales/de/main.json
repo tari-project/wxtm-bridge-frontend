@@ -77,7 +77,6 @@
   "invalid_amount": "Gib einen Betrag mit höchstens 6 Nachkommastellen ein. Es wurden keine Token verbrannt.",
   "official_token_address": "Official {{token}} Token Address",
   "ootle_too_many_open_wraps": "Too many wraps are already pending from this connection. Wait for them to finish before starting a new one.",
-  "ootle_unavailable": "Ootle bridging is unavailable: Tari Universe does not support Ootle on this network, or your wallet PIN is not set.",
   "switch_chain_error": "Switch your wallet to {{chain}} to continue.",
   "bridge_paused": "Die Bridge ist pausiert. Bitte versuche es später erneut.",
   "ootle_wrap_error": "We could not start your wrap. Your TARI has not been sent; please try again.",
@@ -94,5 +93,6 @@
   "unwrap_paused": "Das Entpacken von wTARI ist pausiert. Bitte versuche es später erneut. Es wurden keine Token verbrannt.",
   "unwrap_minimum_amount": "Der Mindestbetrag zum Entpacken von wTARI beträgt 1000 Token. Es wurden keine Token verbrannt.",
   "unwrap_cancelled": "Du hast die Anfrage abgebrochen. Es wurden keine Token verbrannt.",
-  "unwrap_not_started": "Wir konnten das Entpacken nicht starten. Es wurde keine Transaktion gesendet und es wurden keine Token verbrannt. Bitte versuche es erneut."
+  "unwrap_not_started": "Wir konnten das Entpacken nicht starten. Es wurde keine Transaktion gesendet und es wurden keine Token verbrannt. Bitte versuche es erneut.",
+  "l2_wallet_not_connected": "L2 Wallet not connected"
 }
