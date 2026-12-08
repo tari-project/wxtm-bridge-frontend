@@ -199,16 +199,16 @@ describe('deriveRoute', () => {
     const networks = getNetworkChoices(assets)
     const byName = (name: string) => networks.find((n) => n.name === name)!
 
-    expect(networks.map((n) => n.name)).toEqual(['Tari', 'Ethereum', 'Ootle', 'Base Sepolia', 'Arbitrum Sepolia'])
-    expect(pickNetwork('from', byName('Ootle'), byName('Tari'), byName('Ethereum'), networks, assets)).toEqual({
-      from: byName('Ootle'),
+    expect(networks.map((n) => n.name)).toEqual(['XTM', 'Ethereum', 'TARI', 'Base Sepolia', 'Arbitrum Sepolia'])
+    expect(pickNetwork('from', byName('TARI'), byName('XTM'), byName('Ethereum'), networks, assets)).toEqual({
+      from: byName('TARI'),
       to: byName('Base Sepolia'),
     })
     expect(
-      pickNetwork('from', byName('Arbitrum Sepolia'), byName('Ootle'), byName('Base Sepolia'), networks, assets),
+      pickNetwork('from', byName('Arbitrum Sepolia'), byName('TARI'), byName('Base Sepolia'), networks, assets),
     ).toEqual({
       from: byName('Arbitrum Sepolia'),
-      to: byName('Ootle'),
+      to: byName('TARI'),
     })
   })
 })

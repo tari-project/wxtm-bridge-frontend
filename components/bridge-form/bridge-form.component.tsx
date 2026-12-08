@@ -10,7 +10,7 @@ import { MainButton } from '@/components/main-button'
 import { BridgeInput } from '@/components/bridge-input'
 import { useBridgeInfo } from '@/hooks/use-bridge-info'
 import { useBridgeRoute } from '@/hooks/use-bridge-route'
-import { getSupportedChainIds, hasRouteFrom, hasRouteTo, pickNetwork } from '@/utils/bridge-route'
+import { deriveRoute, getSupportedChainIds, hasRouteFrom, pickNetwork } from '@/utils/bridge-route'
 import { formatTokenAmount, formatTokenCompact } from '@/utils/parse-wxtm-token-amount'
 import { config } from '@/config'
 import { useTranslation } from 'react-i18next'
@@ -131,7 +131,8 @@ export const BridgeForm = ({ remainingDailyLimit }: MainComponentProps) => {
   const isDisabled = chain === undefined || !getSupportedChainIds(network, ootleAssets).includes(chain.id)
 
   const fromNetworks = networks.filter((n) => hasRouteFrom(n, networks, assets))
-  const toNetworks = networks.filter((n) => hasRouteTo(n, networks, assets))
+  // only the destinations the current source can actually bridge to
+  const toNetworks = networks.filter((n) => deriveRoute(fromNetwork.option, n.option, assets) !== undefined)
 
   const handleNetworkSelect = (network: Network, type: 'from' | 'to') => {
     const picked = pickNetwork(type, network, fromNetwork, toNetwork, networks, assets)
