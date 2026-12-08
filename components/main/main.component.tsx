@@ -15,6 +15,7 @@ import { openExternalLink } from '@/utils/universe'
 import { useBridgeStatus } from '@/hooks/use-bridge-status'
 import { useBridgeStore } from '@/store/bridge'
 import { useBridgeRoute } from '@/hooks/use-bridge-route'
+import useAppStore, { TARI_WRAP_COMING_SOON } from '@/store/app'
 
 // TODO - add translation keys
 
@@ -28,6 +29,8 @@ export const MainComponent = ({ remainingDailyLimit }: MainComponentProps) => {
   const ootleWrapInFlight = useBridgeStore((s) => s.ootleWrapInFlightId !== '')
   const depositAddressUnverified = useBridgeStore((s) => s.depositAddressUnverified)
   const { route } = useBridgeRoute()
+  const tariWrapComingSoon = useAppStore((s) => s.features.includes(TARI_WRAP_COMING_SOON))
+  const showTariWrapNotice = tariWrapComingSoon && route.asset.kind === 'ootle' && route.isWrapping
   const burn = useTariAccountStore(selectUnconfirmedBurn)
   const unconfirmedBurn = burn?.type === 'unwrap' ? burn : undefined
 
@@ -60,13 +63,19 @@ export const MainComponent = ({ remainingDailyLimit }: MainComponentProps) => {
 
   const mainMarkup = !isOffline ? (
     <div className="mt-6">
-      {exceededDailyLimit && (
+      {(exceededDailyLimit || showTariWrapNotice) && (
         <div className="flex items-center justify-center w-[clamp(480px,50vw,800px)]">
           <div className="p-4 rounded-2xl bg-white/25 backdrop-blur-sm shadow-lg">
             <div className="font-light leading-none text-[16px] text-center text-pretty text-balance">
-              We cannot process your transaction because{' '}
-              <span className="font-medium">the transaction limit has been reached for the day.</span> Please try again
-              tomorrow.
+              {exceededDailyLimit ? (
+                <>
+                  We cannot process your transaction because{' '}
+                  <span className="font-medium">the transaction limit has been reached for the day.</span> Please try
+                  again tomorrow.
+                </>
+              ) : (
+                t('tari_wrap_coming_soon')
+              )}
             </div>
           </div>
         </div>
