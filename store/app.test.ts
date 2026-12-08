@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type TariL1Signer from '@/clients/tari-l1-signer'
-import useAppStore, { fetchFeatures, setAppConfig } from './app'
+import useAppStore, { fetchFeatures, refreshFeatures, setAppConfig } from './app'
 import { setSigner } from './signer'
 
 describe('setAppConfig', () => {
@@ -40,5 +40,17 @@ describe('fetchFeatures', () => {
 
     expect(await fetchFeatures('esmeralda')).toEqual([])
     vi.unstubAllGlobals()
+  })
+})
+
+describe('refreshFeatures', () => {
+  it('drops a flag that was turned off', async () => {
+    useAppStore.setState({ network: 'esmeralda', features: ['tari-wrap-coming-soon'] })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ features: [] }))),
+    )
+    await refreshFeatures()
+    expect(useAppStore.getState().features).toEqual([])
   })
 })
