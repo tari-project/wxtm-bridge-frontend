@@ -167,16 +167,11 @@ const HistoryBaseItem = memo(function HistoryBaseItem({
   return (
     <div className="w-full px-3 flex flex-row items-center h-full text-xs font-[520]">
       <button className="flex flex-[3] p-3 hover:cursor-pointer" onClick={onClick}>
-        <div className="flex-1 flex items-center">
-          <TitleWrapper
-            title={title}
-            style={{
-              color: transactionType === 'wrap' ? '#000' : '#000',
-            }}
-          >
+        <div className="flex-[2] min-w-0 flex flex-col items-start justify-center">
+          <TitleWrapper title={title} style={{ whiteSpace: 'nowrap' }}>
             {displayTitle}
           </TitleWrapper>
-          {badge ? <span className="ml-2 text-[10px] text-gray-500 whitespace-nowrap">{badge}</span> : null}
+          {badge ? <span className="max-w-full truncate text-[10px] text-gray-500">{badge}</span> : null}
         </div>
 
         <div className="flex-1 flex items-center justify-center">

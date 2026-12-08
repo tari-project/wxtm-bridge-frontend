@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { HiExclamationTriangle } from 'react-icons/hi2'
 
 import { MainComponentProps } from './main.types'
 import { useTranslation } from 'react-i18next'
@@ -63,22 +64,28 @@ export const MainComponent = ({ remainingDailyLimit }: MainComponentProps) => {
 
   const mainMarkup = !isOffline ? (
     <div className="mt-6">
-      {(exceededDailyLimit || showTariWrapNotice) && (
+      {exceededDailyLimit ? (
         <div className="flex items-center justify-center w-[clamp(480px,50vw,800px)]">
           <div className="p-4 rounded-2xl bg-white/25 backdrop-blur-sm shadow-lg">
             <div className="font-light leading-none text-[16px] text-center text-pretty text-balance">
-              {exceededDailyLimit ? (
-                <>
-                  We cannot process your transaction because{' '}
-                  <span className="font-medium">the transaction limit has been reached for the day.</span> Please try
-                  again tomorrow.
-                </>
-              ) : (
-                t('tari_wrap_coming_soon')
-              )}
+              We cannot process your transaction because{' '}
+              <span className="font-medium">the transaction limit has been reached for the day.</span> Please try
+              again tomorrow.
             </div>
           </div>
         </div>
+      ) : (
+        showTariWrapNotice && (
+          <div className="flex items-center justify-center w-[clamp(480px,50vw,800px)]">
+            <div
+              role="alert"
+              className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-amber-100 border border-amber-400 text-amber-900 shadow-lg"
+            >
+              <HiExclamationTriangle className="shrink-0 text-amber-500" size={22} />
+              <div className="font-medium leading-snug text-[15px] text-pretty">{t('tari_wrap_coming_soon')}</div>
+            </div>
+          </div>
+        )
       )}
       {unconfirmedBurn && (
         <div className="flex items-center justify-center w-[clamp(480px,50vw,800px)] mt-2">
