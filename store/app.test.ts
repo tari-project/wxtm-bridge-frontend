@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type TariL1Signer from '@/clients/tari-l1-signer'
-import useAppStore, { setAppConfig } from './app'
+import useAppStore, { fetchFeatures, setAppConfig } from './app'
 import { setSigner } from './signer'
 
 describe('setAppConfig', () => {
@@ -16,5 +16,29 @@ describe('setAppConfig', () => {
     expect(getNetwork).toHaveBeenCalled()
     expect(useAppStore.getState().isMainNet).toBe(false)
     expect(useAppStore.getState().walletConnectProjectId).toBe('')
+  })
+})
+
+describe('fetchFeatures', () => {
+  it('reads mainnet flags from ut.tari.com and keeps only strings', async () => {
+    const fetchMock = vi.fn(
+      async (_url: string) => new Response(JSON.stringify({ features: ['tari-wrap-coming-soon', 7] })),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    expect(await fetchFeatures('mainnet')).toEqual(['tari-wrap-coming-soon'])
+    expect(fetchMock.mock.calls[0][0]).toBe('https://ut.tari.com/features')
+    vi.unstubAllGlobals()
+  })
+
+  it('turns every flag off when RWA fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('', { status: 502 })),
+    )
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    expect(await fetchFeatures('esmeralda')).toEqual([])
+    vi.unstubAllGlobals()
   })
 })

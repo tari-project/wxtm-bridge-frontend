@@ -14,6 +14,8 @@ export const config = {
     'https://www.coinspect.com/doc/Coinspect%20-%20Smart%20Contract%20Audit%20-%20Tari%20-%20wXTM%20Bridge%20-%20Fix%20Review%20-%20v250528.pdf',
   MAINNET_EXPLORER_URL: 'https://etherscan.io',
   MICRO_XTM_PER_XTM: 1_000_000,
+  // RWA (the Universe airdrop API) for the Universe network, the same base Universe reads its feature flags from.
+  RWA_API_URL: (network: string) => (network === 'mainnet' ? 'https://ut.tari.com' : 'https://rwa.yat.fyi'),
   // The only origins whose messages the tapplet accepts and posts to. Mirrors Tari Universe's
   // src-tauri/tauri.conf.json: Tauri v2 webview origins with useHttpsScheme (tauri://localhost on
   // macOS/Linux, https://tauri.localhost on Windows). Only in builds made with

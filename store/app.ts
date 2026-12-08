@@ -4,8 +4,13 @@ import { EthereumNodesService, OpenAPI, PublicEthereumNodeRespDTO } from '@tari-
 import i18next, { changeLanguage } from 'i18next'
 import { parseTheme, Theme } from '@/types/app'
 import { errorSummary } from '@/utils/error-summary'
+import { config } from '@/config'
 
 const ETHEREUM_NODES_FETCH_TIMEOUT_MS = 5000
+const FEATURES_FETCH_TIMEOUT_MS = 5000
+
+// RWA feature flag: show the "TARI to wTARI isn't live yet" notice. Only a notice; the bridge's limits gate wraps.
+export const TARI_WRAP_COMING_SOON = 'tari-wrap-coming-soon'
 
 interface State {
   language: string
@@ -17,6 +22,8 @@ interface State {
   // Universe network name from getNetwork(), e.g. 'mainnet' or 'esmeralda'
   network: string
   ethereumNodes: PublicEthereumNodeRespDTO[]
+  // Enabled RWA feature flags; empty until loaded or when RWA can't be reached.
+  features: string[]
 }
 
 type AppStoreState = State
@@ -31,6 +38,7 @@ const initialState: State = {
   isMainNet: false,
   network: '',
   ethereumNodes: [],
+  features: [],
 }
 
 // Fetch the backend-served public RPC nodes. Times out and falls back to an
@@ -60,6 +68,21 @@ const fetchEthereumNodes = async (): Promise<PublicEthereumNodeRespDTO[]> => {
   }
 }
 
+// The public RWA flag list. Any failure leaves the flags off, which only hides notices.
+export const fetchFeatures = async (network: string): Promise<string[]> => {
+  try {
+    const res = await fetch(`${config.RWA_API_URL(network)}/features`, {
+      signal: AbortSignal.timeout(FEATURES_FETCH_TIMEOUT_MS),
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const { features } = (await res.json()) as { features?: unknown }
+    return Array.isArray(features) ? features.filter((f): f is string => typeof f === 'string') : []
+  } catch (error) {
+    console.error('[ TAPPLET-BRIDGE ] failed to fetch feature flags ', errorSummary(error))
+    return []
+  }
+}
+
 const useAppStore = create<AppStoreState>()(() => ({
   ...initialState,
 }))
@@ -77,6 +100,7 @@ export const setAppConfig = async () => {
     const network =
       process.env.NODE_ENV === 'development' ? (process.env.NEXT_PUBLIC_TARI_NETWORK ?? '') : await signer.getNetwork()
     const isMainNet = network === 'mainnet'
+    if (network) void fetchFeatures(network).then((features) => useAppStore.setState({ features }))
 
     const envs =
       process.env.NODE_ENV === 'development'
