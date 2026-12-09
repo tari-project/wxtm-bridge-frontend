@@ -19,7 +19,10 @@ export const TARI_COLD_WALLET_ADDRESSES: Record<string, string> = {
 // Bridge Ootle cold-account address (bech32m) per Ootle network. An empty value blocks wTARI wraps there.
 // TODO(owner): fill in, verified against the live cold account the same way.
 export const OOTLE_COLD_ACCOUNT_ADDRESSES: Record<string, string> = {
-  mainnet: '',
+  // Mainnet cold account component_ecaba599…84aa168e (wxtm-bridge-infrastructure#292): confirmed against the
+  // cold walletd's own address, 2026-12-09.
+  mainnet:
+    'otl_1xpc7nvxj87ztqhd4lp2xdm52q4pkyuj9c3jurllmk2fgxfhnvuklenpd4xlusxyj4pnwkyrczmv244krs59u54nhafpvydjj4c9g2dck4mjm5',
   // Dev cold account component_279ddc2c…dfd3: walletd confirmed this deposit address as the account's own,
   // dev proposer and finalizer, 2026-12-07 (SEC-62).
   esmeralda:
