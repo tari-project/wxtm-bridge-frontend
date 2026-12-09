@@ -8,7 +8,9 @@ import { baseSepolia, mainnet, sepolia } from 'viem/chains'
 // TODO(owner): fill in each network in use. Verify every value against the live cold wallet (its own
 // wallet's address view, not the backend's params) and state in the PR how each one was checked.
 export const TARI_COLD_WALLET_ADDRESSES: Record<string, string> = {
-  mainnet: '',
+  // Mainnet bridge cold wallet: confirmed against the cold wallet's own address view, 2026-12-09; matches the live
+  // backend's /wrap-token/params.
+  mainnet: '125RMSQgkVJFhoox9JM9W8q6LRgQ9xkejYAEbgEXg7fkNLji23pVknQYRFnLJ54StNUwctBYzYmGXquJwMTvscgBucP',
   nextnet: '',
   // Dev bridge wallet: getCompleteAddress() of the dev proposer's and finalizer's own bridge wallets, 2026-12-07 (SEC-62).
   esmeralda: 'f2628Lzpwp8TQxF2BotpnS5VVySf4L1RMkwT2KVGY2wN4TZJDNqpuL8wgdkLszSmTSvTgg4sGmTwwzTKp8iPkaLDi15',
