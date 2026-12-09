@@ -1,4 +1,4 @@
-import { baseSepolia, mainnet, sepolia } from 'viem/chains'
+import { base, baseSepolia, mainnet, sepolia } from 'viem/chains'
 
 // Reviewed constants (CODEOWNERS): where wraps send funds and which token domains unwraps sign for.
 // The backend's params must match these; changing one needs a tapplet release (docs/cold-wallet-rotation.md).
@@ -36,6 +36,9 @@ export const EIP712_DOMAINS: Record<'wxtm' | 'ootle', Record<number, { name: str
     [sepolia.id]: { name: 'wXTM', version: '1' },
   },
   ootle: {
+    // Base wTARI 0x715BAa6783d269D142C74b479f091133261c33a2: eip712Domain() read via mainnet.base.org and
+    // base-rpc.publicnode.com on 2026-12-09.
+    [base.id]: { name: 'WrappedTARI', version: '1' },
     [baseSepolia.id]: { name: 'WrappedTARI', version: '1' },
   },
 }
