@@ -215,7 +215,7 @@ describe('deriveRoute', () => {
 
 describe('getWxtmAsset', () => {
   it('follows the wallet onto a wXTM chain, even one that also has wTARI', () => {
-    expect(getWxtmAsset(sepolia.id, true, 50, 50).chainId).toBe(sepolia.id)
+    expect(getWxtmAsset(sepolia.id, false, 50, 50).chainId).toBe(sepolia.id)
   })
 
   it('falls back to the network default on a chain without wXTM, Base Sepolia included', () => {
@@ -223,6 +223,13 @@ describe('getWxtmAsset', () => {
       expect(getWxtmAsset(chainId, false, 50, 50).chainId).toBe(sepolia.id)
     }
     expect(getWxtmAsset(base.id, true, 50, 50).chainId).toBe(mainnet.id)
+  })
+
+  it('does not cross the mainnet/testnet boundary when following the connected wallet chain', () => {
+    expect(getWxtmAsset(mainnet.id, false, 50, 50).chainId).toBe(sepolia.id)
+    expect(getWxtmAsset(sepolia.id, true, 50, 50).chainId).toBe(mainnet.id)
+    expect(getWxtmAsset(baseSepolia.id, true, 50, 50).chainId).toBe(mainnet.id)
+    expect(getWxtmAsset(mainnet.id, true, 50, 50).chainId).toBe(mainnet.id)
   })
 })
 
