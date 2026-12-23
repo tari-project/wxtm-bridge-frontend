@@ -215,7 +215,7 @@ describe('deriveRoute', () => {
 
 describe('getWxtmAsset', () => {
   it('follows the wallet onto a wXTM chain, even one that also has wTARI', () => {
-    expect(getWxtmAsset(sepolia.id, true, 50, 50).chainId).toBe(sepolia.id)
+    expect(getWxtmAsset(sepolia.id, false, 50, 50).chainId).toBe(sepolia.id)
   })
 
   it('falls back to the network default on a chain without wXTM, Base Sepolia included', () => {
