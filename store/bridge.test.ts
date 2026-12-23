@@ -26,6 +26,12 @@ describe('Ootle wrap in-flight lock', () => {
     // re-entrant for the holder
     expect(lockOotleWrapInFlight('first')).toBe(true)
   })
+
+  it('refuses empty or whitespace paymentIds instead of reporting the lock acquired', () => {
+    expect(lockOotleWrapInFlight('')).toBe(false)
+    expect(lockOotleWrapInFlight('   ')).toBe(false)
+    expect(useBridgeStore.getState().ootleWrapInFlightId).toBe('')
+  })
 })
 
 describe('bridge start claim', () => {

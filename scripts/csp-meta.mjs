@@ -10,20 +10,30 @@ import { fileURLToPath } from 'node:url'
 import nextEnv from '@next/env'
 
 const CHARSET_META = '<meta charSet="utf-8"/>'
+const CHARSET_META_RE = /<meta\s+charset="utf-8"\s*\/?>/i
+const EXISTING_CSP_META_RE = /<meta\b[^>]*\bhttp-equiv\s*=\s*["']?content-security-policy["']?/i
 const WALLETCONNECT_RELAYS = ['wss://relay.walletconnect.org', 'wss://relay.walletconnect.com']
+
+function hasSrcAttribute(attrs) {
+  // Strip quoted attribute values so a literal "src=" inside another attribute value cannot spoof an external script.
+  const withoutQuotedValues = attrs.replace(/"[^"]*"|'[^']*'/g, '""')
+  return /(?:^|[\s/])src\s*=/i.test(withoutQuotedValues)
+}
 
 // Inline script bodies, byte for byte as the browser hashes them.
 export function inlineScripts(html) {
-  return [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)]
-    .filter(([, attrs, body]) => body !== '' && !/\ssrc=/.test(attrs))
+  return [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter(([, attrs, body]) => body !== '' && !hasSrcAttribute(attrs))
     .map(([, , body]) => body)
 }
 
 // devBuild: a build for a Universe dev build (NEXT_PUBLIC_ALLOW_UNIVERSE_DEV_ORIGIN), which may use an
 // http://localhost backend.
 export function cspFor(html, devBuild) {
-  const hashes = inlineScripts(html).map(
-    (body) => `'sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}'`,
+  const hashes = Array.from(
+    new Set(
+      inlineScripts(html).map((body) => `'sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}'`),
+    ),
   )
   return [
     "default-src 'self'",
@@ -46,14 +56,15 @@ export function cspFor(html, devBuild) {
 
 // The meta goes right after the charset meta, before any script, as it only covers what follows it.
 export function addCspMeta(html, devBuild) {
-  if (!html.includes(CHARSET_META)) {
+  const charsetMatch = CHARSET_META_RE.exec(html)
+  if (!charsetMatch) {
     throw new Error(`no ${CHARSET_META} to put the CSP meta after`)
   }
-  if (html.includes('http-equiv="Content-Security-Policy"')) {
+  if (EXISTING_CSP_META_RE.test(html)) {
     throw new Error('page already has a CSP meta')
   }
   const meta = `<meta http-equiv="Content-Security-Policy" content="${cspFor(html, devBuild)}"/>`
-  return html.replace(CHARSET_META, CHARSET_META + meta)
+  return html.replace(CHARSET_META_RE, (matched) => matched + meta)
 }
 
 // Real paths: argv[1] keeps a symlinked path (e.g. /tmp on macOS) that import.meta.url resolves.

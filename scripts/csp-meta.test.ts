@@ -47,5 +47,23 @@ describe('addCspMeta', () => {
   it('refuses a page it cannot place the meta in, or one that already has one', () => {
     expect(() => addCspMeta('<html><head></head></html>', false)).toThrow('charSet')
     expect(() => addCspMeta(addCspMeta(PAGE, false), false)).toThrow('already has a CSP meta')
+    expect(() =>
+      addCspMeta(
+        '<html><head><meta charset="utf-8"/><meta http-equiv="content-security-policy" content="default-src \'self\'"/></head></html>',
+        false,
+      ),
+    ).toThrow('already has a CSP meta')
+  })
+
+  it('deduplicates repeated inline script hashes, ignores uppercase SRC, and does not misparse src= inside attribute values', () => {
+    const html =
+      '<!DOCTYPE html><html><head><meta charset="utf-8"/>' +
+      '<SCRIPT SRC="/ext.js">ignored</SCRIPT>' +
+      `<script data-note=" src=fake">${INLINE}</script>` +
+      `<script>${INLINE}</script>` +
+      '</head><body></body></html>'
+    expect(directive(cspFor(html, false), 'script-src')).toBe(`script-src 'self' ${sha256(INLINE)}`)
+    const out = addCspMeta(html, false)
+    expect(out).toContain(`content="${cspFor(html, false)}"`)
   })
 })

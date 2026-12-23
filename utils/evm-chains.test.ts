@@ -32,4 +32,14 @@ describe('getEvmChainsFor', () => {
     )
     expect(getEvmChainsFor('mainnet').map((c) => c.id)).not.toContain(sepolia.id)
   })
+
+  it('normalizes network casing/whitespace and returns [] for empty network', () => {
+    expect(getEvmChainsFor('MainNet').map((c) => c.id)).toEqual(getEvmChainsFor('mainnet').map((c) => c.id))
+    expect(getEvmChainsFor(' MAINNET ').map((c) => c.id)).toEqual(getEvmChainsFor('mainnet').map((c) => c.id))
+    expect(getEvmChainsFor('')).toEqual([])
+    expect(getEvmChainsFor('   ')).toEqual([])
+    expect(isOnNetworkSide(mainnet.id, 'MainNet')).toBe(true)
+    expect(isOnNetworkSide(sepolia.id, 'MainNet')).toBe(false)
+    expect(isOnNetworkSide(sepolia.id, '   ')).toBe(false)
+  })
 })

@@ -17,7 +17,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const MAX_TOKEN_LENGTH = 512
 
 function storageKey(network: string, ootleAddress: string): string {
-  return `ootleWrapCapabilities:${network.toLowerCase()}:${ootleAddress}`
+  return `ootleWrapCapabilities:${network.trim().toLowerCase()}:${ootleAddress.trim().toLowerCase()}`
 }
 
 function storage(): Storage | undefined {
@@ -36,7 +36,7 @@ function isCapability(value: unknown): value is OotleWrapCapability {
     typeof paymentId === 'string' &&
     UUID.test(paymentId) &&
     typeof clientToken === 'string' &&
-    clientToken.length > 0 &&
+    clientToken.trim().length > 0 &&
     clientToken.length <= MAX_TOKEN_LENGTH
   )
 }
@@ -44,14 +44,21 @@ function isCapability(value: unknown): value is OotleWrapCapability {
 /** This account's stored capabilities, newest first; [] when none or unreadable. */
 export function loadOotleWrapCapabilities(network: string | undefined, ootleAddress: string | undefined) {
   const store = storage()
-  if (!store || !network || !ootleAddress) return []
+  if (!store || !network?.trim() || !ootleAddress?.trim()) return []
   try {
     const parsed: unknown = JSON.parse(store.getItem(storageKey(network, ootleAddress)) ?? '[]')
     if (!Array.isArray(parsed)) return []
-    return parsed
-      .filter(isCapability)
-      .map(({ paymentId, clientToken }) => ({ paymentId, clientToken }))
-      .slice(0, MAX_OOTLE_WRAP_CAPABILITIES)
+    const seen = new Set<string>()
+    const result: OotleWrapCapability[] = []
+    for (const entry of parsed) {
+      if (!isCapability(entry)) continue
+      const key = entry.paymentId.toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      result.push({ paymentId: entry.paymentId, clientToken: entry.clientToken })
+      if (result.length >= MAX_OOTLE_WRAP_CAPABILITIES) break
+    }
+    return result
   } catch {
     return []
   }
@@ -64,8 +71,9 @@ export function saveOotleWrapCapability(
   capability: OotleWrapCapability,
 ): void {
   const store = storage()
-  if (!store || !network || !ootleAddress || !isCapability(capability)) return
-  const rest = loadOotleWrapCapabilities(network, ootleAddress).filter((c) => c.paymentId !== capability.paymentId)
+  if (!store || !network?.trim() || !ootleAddress?.trim() || !isCapability(capability)) return
+  const targetId = capability.paymentId.toLowerCase()
+  const rest = loadOotleWrapCapabilities(network, ootleAddress).filter((c) => c.paymentId.toLowerCase() !== targetId)
   const next = [{ paymentId: capability.paymentId, clientToken: capability.clientToken }, ...rest].slice(
     0,
     MAX_OOTLE_WRAP_CAPABILITIES,

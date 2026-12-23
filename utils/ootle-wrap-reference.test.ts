@@ -59,4 +59,13 @@ describe('compatibility (SEC-20)', () => {
     expect(row).toMatchObject({ paymentId: PAYMENT_ID })
     expect(isSameTransaction({ ...row, type: 'wrap' }, PAYMENT_ID)).toBe(true)
   })
+
+  it('keeps paymentId when reference is empty/whitespace and matches wrap reference case-insensitively', () => {
+    const row = keyedByReference({ reference: '   ', paymentId: PAYMENT_ID, status: 'PENDING' } as unknown as {
+      reference: string
+    })
+    expect(row).toMatchObject({ paymentId: PAYMENT_ID })
+    expect(isSameTransaction({ type: 'wrap', paymentId: REFERENCE.toUpperCase() }, PAYMENT_ID)).toBe(true)
+    expect(isSameTransaction({ type: 'wrap', paymentId: '' }, PAYMENT_ID)).toBe(false)
+  })
 })

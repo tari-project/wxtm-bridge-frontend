@@ -12,10 +12,10 @@ export function isSameTransaction(
   id: string | undefined,
 ): boolean {
   // No known id matches nothing, even a row whose own key is missing.
-  if (!id) return false
+  if (!id || !row.paymentId) return false
   if (row.paymentId === id) return true
   if (row.type !== 'wrap') return false
-  return row.paymentId === ootleWrapReference(id)
+  return row.paymentId.toLowerCase() === ootleWrapReference(id)
 }
 
 // A listing row keyed by its reference, the only id the public listings carry. An older backend
@@ -26,5 +26,6 @@ export function keyedByReference<T extends { reference: string }>({
 }: T): Omit<T, 'reference'> & {
   paymentId: string
 } {
-  return { ...tx, paymentId: reference ?? (tx as unknown as { paymentId: string }).paymentId }
+  const trimmedRef = typeof reference === 'string' ? reference.trim() : ''
+  return { ...tx, paymentId: trimmedRef || (tx as unknown as { paymentId: string }).paymentId }
 }

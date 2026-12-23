@@ -13,11 +13,15 @@ export const KNOWN_EVM_CHAINS: Record<number, Chain> = {
 }
 
 // The known chains on the same side of the mainnet/testnet line as the Universe network.
+// Returns [] while the network is empty/unknown instead of falling through to testnets.
 export function getEvmChainsFor(network: string): Chain[] {
-  return Object.values(KNOWN_EVM_CHAINS).filter((chain) => !chain.testnet === (network === 'mainnet'))
+  const normalized = network.trim().toLowerCase()
+  if (normalized === '') return []
+  const isMainnet = normalized === 'mainnet'
+  return Object.values(KNOWN_EVM_CHAINS).filter((chain) => !chain.testnet === isMainnet)
 }
 
 // Whether a chain is on the Universe network's side of the line; false while the network is unknown.
 export function isOnNetworkSide(chainId: number | undefined, network: string): boolean {
-  return network !== '' && getEvmChainsFor(network).some((chain) => chain.id === chainId)
+  return chainId !== undefined && getEvmChainsFor(network).some((chain) => chain.id === chainId)
 }

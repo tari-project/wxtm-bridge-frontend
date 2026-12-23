@@ -57,4 +57,32 @@ describe('Ootle wrap capabilities', () => {
     ).not.toThrow()
     expect(loadOotleWrapCapabilities('esmeralda', 'otl_esm_a')).toEqual([])
   })
+
+  it('normalizes bech32m address casing, rejects blank tokens, and deduplicates paymentIds case-insensitively', () => {
+    saveOotleWrapCapability(' Esmeralda ', 'OTL_ESM_A', { paymentId: uuid(1).toUpperCase(), clientToken: 'tok1' })
+    expect(loadOotleWrapCapabilities('esmeralda', 'otl_esm_a')).toEqual([
+      { paymentId: uuid(1).toUpperCase(), clientToken: 'tok1' },
+    ])
+
+    saveOotleWrapCapability('esmeralda', 'otl_esm_a', { paymentId: uuid(1).toLowerCase(), clientToken: 'tok1-new' })
+    expect(loadOotleWrapCapabilities('esmeralda', 'otl_esm_a')).toEqual([
+      { paymentId: uuid(1).toLowerCase(), clientToken: 'tok1-new' },
+    ])
+
+    saveOotleWrapCapability('esmeralda', 'otl_esm_a', { paymentId: uuid(2), clientToken: '   ' })
+    expect(loadOotleWrapCapabilities('esmeralda', 'otl_esm_a')).toHaveLength(1)
+
+    store.set(
+      'ootleWrapCapabilities:esmeralda:otl_esm_dup',
+      JSON.stringify([
+        { paymentId: uuid(1).toUpperCase(), clientToken: 'newest' },
+        { paymentId: uuid(1).toLowerCase(), clientToken: 'stale' },
+        { paymentId: uuid(2), clientToken: 'other' },
+      ]),
+    )
+    expect(loadOotleWrapCapabilities('esmeralda', 'otl_esm_dup')).toEqual([
+      { paymentId: uuid(1).toUpperCase(), clientToken: 'newest' },
+      { paymentId: uuid(2), clientToken: 'other' },
+    ])
+  })
 })

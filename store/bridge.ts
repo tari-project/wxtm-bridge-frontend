@@ -101,13 +101,19 @@ const DEPOSIT_ADDRESS_PROBLEMS = {
 
 // Reports to Universe once each time a network's deposit address becomes unverified.
 export const setDepositAddressUnverified = (network: AssetConfig['tariNetwork'], problem: DepositAddressProblem) => {
-  const current = useBridgeStore.getState().depositAddressUnverified
-  if (problem && !current[network]) {
+  let shouldNotify = false
+  useBridgeStore.setState((state) => {
+    const current = state.depositAddressUnverified
+    if (problem && !current[network]) {
+      shouldNotify = true
+    }
+    return { depositAddressUnverified: { ...current, [network]: !!problem } }
+  })
+  if (shouldNotify && problem) {
     const message = `Bridge ${network} wraps blocked: ${DEPOSIT_ADDRESS_PROBLEMS[problem]}`
     console.error(`[ TAPPLET-BRIDGE ] ${message}`)
     sendErrorMessage(message)
   }
-  useBridgeStore.setState({ depositAddressUnverified: { ...current, [network]: !!problem } })
 }
 
 export const setNetworks = (fromNetwork: Network, toNetwork: Network) =>
@@ -126,15 +132,25 @@ export const clearToast = (id: number) =>
   useBridgeStore.setState((s) => (s.toast?.id === id ? { toast: undefined } : s))
 
 export const setOotleUnavailable = (ootleUnavailable: boolean) => useBridgeStore.setState({ ootleUnavailable })
-// Takes the in-flight lock for paymentId when it is free or already this wrap's; false when another wrap holds it.
+// Takes the in-flight lock for paymentId when it is free or already this wrap's; false when empty or another wrap holds it.
 export const lockOotleWrapInFlight = (paymentId: string): boolean => {
-  const held = useBridgeStore.getState().ootleWrapInFlightId
-  if (held && held !== paymentId) return false
-  if (!held) useBridgeStore.setState({ ootleWrapInFlightId: paymentId })
-  return true
+  const trimmed = paymentId.trim()
+  if (!trimmed) return false
+  let acquired = false
+  useBridgeStore.setState((state) => {
+    const held = state.ootleWrapInFlightId
+    if (held && held !== trimmed) {
+      return state
+    }
+    acquired = true
+    return held ? state : { ootleWrapInFlightId: trimmed }
+  })
+  return acquired
 }
 export const releaseOotleWrapInFlight = (paymentId: string) => {
-  if (useBridgeStore.getState().ootleWrapInFlightId === paymentId) useBridgeStore.setState({ ootleWrapInFlightId: '' })
+  const trimmed = paymentId.trim()
+  if (!trimmed) return
+  useBridgeStore.setState((state) => (state.ootleWrapInFlightId === trimmed ? { ootleWrapInFlightId: '' } : state))
 }
 // Check-and-set in one synchronous step: returns the claim id, or '' when another start holds it.
 export const claimBridgeStart = (): string => {
